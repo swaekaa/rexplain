@@ -78,7 +78,7 @@ export default function WorkspaceSidebar({
 
   if (collapsed) {
     return (
-      <div className="flex flex-col items-center py-8 px-2 gap-4 m-4 rounded-[2rem] bg-surface shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] h-[calc(100%-2rem)] transition-all duration-300 z-20 border-none"
+      <div className="flex flex-col items-center py-8 px-2 gap-4 mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-surface shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] h-[calc(100%-5.5rem)] transition-all duration-300 z-20 border border-white/[0.05]"
         style={{ width: 72 }}>
         <button onClick={onToggle} className="text-secondary hover:text-primary transition-colors p-2 rounded-xl hover:bg-primary/5 active:scale-95" title="Expand workspace">
           <span className="material-symbols-outlined text-xl">chevron_right</span>
@@ -89,8 +89,8 @@ export default function WorkspaceSidebar({
 
   return (
     <div
-      className="flex flex-col m-4 rounded-[2rem] bg-surface shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 z-20 border-none"
-      style={{ width: 280, minWidth: 280, height: 'calc(100% - 2rem)' }}
+      className="flex flex-col mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-surface shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 z-20 border border-white/[0.05]"
+      style={{ width: 280, minWidth: 280, height: 'calc(100% - 5.5rem)' }}
     >
       {/* Thin repo-switching loading bar at the very top */}
       {isRepoSwitching && (
@@ -267,7 +267,7 @@ export default function WorkspaceSidebar({
         <button
           onClick={onNewThread}
           aria-label="New Thread"
-          className="w-full text-secondary/70 hover:text-accent-purple font-semibold tracking-wide text-[12px] rounded-2xl py-3 flex items-center justify-center gap-2 transition-all hover:bg-accent-purple/10 active:scale-[0.98] border border-outline/40 hover:border-accent-purple/30"
+          className="w-full text-secondary/70 hover:text-accent-purple font-semibold tracking-wide text-[12px] rounded-2xl py-3 flex items-center justify-center gap-2 transition-all hover:bg-accent-purple/10 active:scale-[0.98] border border-white/[0.06] hover:border-accent-purple/30"
         >
           <span className="material-symbols-outlined text-[16px]">add</span>
           New Thread

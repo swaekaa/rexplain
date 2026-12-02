@@ -35,7 +35,7 @@ export default function UserMenu() {
     return (
       <button
         onClick={login}
-        className="flex items-center gap-2 px-4 py-2 rounded-full font-headline font-semibold text-[11px] uppercase tracking-[0.16em] bg-zinc-950/30 text-white border border-white/35 backdrop-blur-2xl hover:bg-zinc-950/45 hover:scale-[1.02] transition-all shadow-[0_8px_32px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.45)]"
+        className="flex items-center gap-2 px-4 py-2 rounded-full font-headline font-semibold text-[11px] uppercase tracking-[0.16em] bg-zinc-950/30 text-white border border-white/20 backdrop-blur-2xl hover:bg-zinc-950/45 hover:scale-[1.02] transition-all shadow-[0_8px_32px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.28)]"
         id="sign-in-btn"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">

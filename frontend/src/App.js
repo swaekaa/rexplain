@@ -605,26 +605,23 @@ function LoadingState({ repoUrl, activeTheme, onSelectTheme, backdropRef }) {
   const repoName = repoUrl ? repoUrl.split("/").slice(-2).join("/") : "repository";
   return (
     <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-transparent relative z-10">
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="flex items-center gap-4 md:gap-8">
-          <div className="flex items-center">
-            <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
-          </div>
-          <nav className="hidden md:flex items-center gap-8 font-['Manrope'] text-sm tracking-tight font-medium">
-            <a className="text-primary border-b-2 border-primary pb-1" href="#/">Analysis</a>
-          </nav>
+      {/* Floating Controls (No Top Banner) */}
+      <div className="fixed top-4 left-5 z-50">
+        <div className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2">
+          <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
+          <span className="font-headline font-bold text-xs tracking-tight text-white">RExplain</span>
         </div>
-        <div className="flex items-center gap-2.5">
-          <HalftoneThemeSwitcher
-            activeTheme={activeTheme}
-            onSelectTheme={onSelectTheme}
-            backdropRef={backdropRef}
-          />
-          <UserMenu />
-        </div>
-      </header>
+      </div>
+      <div className="fixed top-4 right-5 z-50 flex items-center gap-2.5">
+        <HalftoneThemeSwitcher
+          activeTheme={activeTheme}
+          onSelectTheme={onSelectTheme}
+          backdropRef={backdropRef}
+        />
+        <UserMenu />
+      </div>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-6 bg-transparent relative mt-[64px]">
+      <main className="flex-1 flex flex-col items-center justify-center px-6 bg-transparent relative">
         <div className="w-full max-w-2xl flex flex-col items-center z-10">
           <div className="text-center space-y-8 mb-16">
             <div className="flex flex-col items-center">
@@ -662,14 +659,14 @@ function LoadingState({ repoUrl, activeTheme, onSelectTheme, backdropRef }) {
           </div>
 
           <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-xl group shadow-sm border border-outline/50">
+            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Repository</span>
                 <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors">folder</span>
               </div>
               <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">{repoName}</span>
             </div>
-            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-xl group shadow-sm border border-outline/50">
+            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Source</span>
                 <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors">cloud</span>
@@ -963,7 +960,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: "transparent", position: "relative" }}>
-      <div className="p-4 md:p-8 pb-3 md:pb-4 flex items-center justify-between border-b border-outline flex-shrink-0 relative z-20 bg-transparent backdrop-blur-md">
+      <div className="px-4 md:px-8 pt-16 md:pt-20 pb-3 md:pb-4 flex items-center justify-between border-b border-white/[0.05] flex-shrink-0 relative z-20 bg-transparent">
         <div className="flex items-center gap-2 md:gap-3">
           <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-accent-purple/20 flex items-center justify-center">
             <span className="material-symbols-outlined text-accent-purple !text-base md:!text-lg">auto_awesome</span>
@@ -1015,14 +1012,14 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
         <div ref={bottomRef} />
       </div>
 
-      <ProgressiveBlur direction="top" size={120} className="top-[72px]" zIndex={10} />
+      <ProgressiveBlur direction="top" size={120} className="top-[110px]" zIndex={10} />
       <ProgressiveBlur direction="bottom" size={160} className="bottom-[80px] md:bottom-[90px]" zIndex={10} />
 
-      <div className="p-4 md:p-6 bg-transparent border-t border-outline flex-shrink-0 pb-[env(safe-area-inset-bottom,16px)] relative z-20 backdrop-blur-md">
+      <div className="p-4 md:p-6 bg-transparent border-t border-white/[0.05] flex-shrink-0 pb-[env(safe-area-inset-bottom,16px)] relative z-20 backdrop-blur-md">
         <div className="relative group">
           <textarea
             rows={1}
-            className="w-full bg-[color:var(--surface-input)] border border-outline rounded-xl py-3 md:py-4 pl-4 md:pl-5 pr-12 md:pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-accent-purple/30 focus:border-accent-purple/50 transition-all placeholder:text-primary/70 text-primary font-body resize-none overflow-hidden min-h-[48px] max-h-[120px]"
+            className="w-full bg-[color:var(--surface-input)] border border-white/[0.07] rounded-xl py-3 md:py-4 pl-4 md:pl-5 pr-12 md:pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-white/15 focus:border-white/20 transition-all placeholder:text-primary/60 text-primary font-body resize-none overflow-hidden min-h-[48px] max-h-[120px]"
             placeholder="Ask about architecture..."
             value={input}
             onChange={e => {
@@ -1114,27 +1111,30 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
 
   return (
     <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-transparent relative z-10">
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="flex items-center gap-4 md:gap-8">
-          <div className="flex items-center">
-            <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
-          </div>
-          <nav className="hidden md:flex items-center gap-8 font-['Manrope'] text-sm tracking-tight font-medium">
-            <a className="text-primary border-b-2 border-primary pb-1" href="#/">Analysis</a>
-          </nav>
-        </div>
-        <div className="flex items-center gap-2.5 md:gap-3">
-          <button onClick={onReset} className="px-4 md:px-5 py-2 text-[10px] md:text-xs font-bold uppercase tracking-widest hover:text-white transition-colors duration-200 text-zinc-300 border border-outline md:border-none rounded-lg md:rounded-none bg-primary/5 md:bg-transparent active:scale-95">New Analysis</button>
-          <HalftoneThemeSwitcher
-            activeTheme={activeTheme}
-            onSelectTheme={onSelectTheme}
-            backdropRef={backdropRef}
-          />
-          <UserMenu />
-        </div>
-      </header>
+      {/* Floating Controls (No Top Banner) */}
+      <div className="fixed top-4 left-4 md:left-6 z-50 flex items-center gap-2">
+        <button
+          onClick={onReset}
+          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2.5 hover:scale-[1.02] transition-all"
+          title="Back to RExplain home"
+        >
+          <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-200">
+            New Analysis
+          </span>
+        </button>
+      </div>
 
-      <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden" style={{ marginTop: isMobile ? '56px' : '64px' }}>
+      <div className="fixed top-4 right-4 md:right-6 z-50 flex items-center gap-2.5">
+        <HalftoneThemeSwitcher
+          activeTheme={activeTheme}
+          onSelectTheme={onSelectTheme}
+          backdropRef={backdropRef}
+        />
+        <UserMenu />
+      </div>
+
+      <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden">
         {/* Workspace Sidebar (authenticated users only) */}
         {isAuthenticated && !isMobile && (
           <WorkspaceSidebar
@@ -1178,9 +1178,9 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
           style={isMobile
             ? { width: '100%', flex: '1 1 0', overflowY: 'auto' }
             : { flex: `0 0 ${splitPct}%`, width: `${splitPct}%`, overflowY: 'auto' }}
-          className="scroll-hide md:border-r border-outline/40"
+          className="scroll-hide md:border-r border-white/[0.05]"
         >
-          <div className="w-full px-4 md:px-6 pt-8 md:pt-20 pb-28 md:pb-24 max-w-[100vw] overflow-x-hidden">
+          <div className="w-full px-4 md:px-6 pt-20 md:pt-20 pb-28 md:pb-24 max-w-[100vw] overflow-x-hidden">
 
             {/* Hero Analysis Header */}
             <section className="mb-10 md:mb-16 space-y-3 md:space-y-4 animate-reveal-up">
@@ -1210,7 +1210,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {langs.map(([ext, count]) => (
-                    <span key={ext} className="px-4 py-1.5 bg-primary/5 border border-outline text-secondary text-[9px] font-bold tracking-[0.1em] uppercase">
+                    <span key={ext} className="px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.06] text-secondary text-[9px] font-bold tracking-[0.1em] uppercase">
                       {ext} ({count})
                     </span>
                   ))}
@@ -1431,9 +1431,9 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
         {!isMobile && (
           <div
             onMouseDown={onDividerDown}
-            className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-primary/5"
+            className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-white/[0.04]"
           >
-            <div className="w-0.5 h-10 rounded-full bg-primary/20 pointer-events-none" />
+            <div className="w-0.5 h-10 rounded-full bg-white/[0.10] pointer-events-none" />
           </div>
         )}
 
@@ -1508,7 +1508,7 @@ function SectionHeader({ label }) {
         <div className="w-1 h-3 rounded-full" style={{ background: '#800020', opacity: 0.7 }}></div>
         <h3 className="text-[9px] uppercase tracking-[0.3em] text-secondary/60 font-bold whitespace-nowrap">{label}</h3>
       </div>
-      <div className="h-[1px] w-full bg-outline"></div>
+      <div className="h-[1px] w-full bg-white/[0.06]"></div>
     </div>
   );
 }
