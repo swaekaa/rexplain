@@ -282,8 +282,8 @@ function styledEdges(rawEdges) {
         textTransform: "uppercase",
       },
       labelBgStyle: {
-        fill: "#0d1117",
-        fillOpacity: 0.85,
+        fill: "#09153f",
+        fillOpacity: 0.92,
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
@@ -666,8 +666,9 @@ export default function InteractiveDiagram({ graphData, fallbackData, onFileClic
         nodeTypes={NODE_TYPES}
         onNodeClick={onNodeClick}
         onPaneClick={onPaneClick}
-        defaultViewport={{ x: 50, y: 50, zoom: 0.85 }}
-        minZoom={0.6}
+        fitView
+        fitViewOptions={{ padding: 0.22, minZoom: 0.35, maxZoom: 1.05 }}
+        minZoom={0.25}
         maxZoom={2.5}
         preventScrolling
         proOptions={{ hideAttribution: true }}

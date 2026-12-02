@@ -164,14 +164,9 @@ def fetch_latest_commit_sha(repo_url: str) -> Optional[str]:
         else:
             return None
 
-        headers = {"Accept": "application/vnd.github.v3+json"}
-        github_token = os.environ.get("GITHUB_TOKEN", "")
-        if github_token:
-            headers["Authorization"] = f"Bearer {github_token}"
-
-        from app.services.github_fetcher import github_session
+        from app.services.github_fetcher import github_get
         url = f"https://api.github.com/repos/{owner}/{repo}/commits/HEAD"
-        r = github_session.get(url, headers=headers, timeout=(10, 30))
+        r = github_get(url, timeout=(10, 30), accept_json=True)
         if r.status_code == 200:
             return r.json().get("sha")
     except requests.exceptions.Timeout:

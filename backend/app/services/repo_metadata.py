@@ -114,10 +114,11 @@ def get_github_metadata(repo_url: str) -> dict:
         headers = _auth_headers()
 
         # ── 1. Repo info (stars, forks, license, description) ────────────────
-        r = requests.get(
+        from app.services.github_fetcher import github_get
+        r = github_get(
             f"https://api.github.com/repos/{owner}/{repo}",
-            headers=headers,
-            timeout=4,
+            timeout=6,
+            accept_json=True,
         )
         if r.status_code != 200:
             print(f"[metadata] repo info returned {r.status_code}")
@@ -135,10 +136,10 @@ def get_github_metadata(repo_url: str) -> dict:
 
         # ── 2. Commit count via Link header trick ─────────────────────────────
         try:
-            count_res = requests.get(
+            count_res = github_get(
                 f"https://api.github.com/repos/{owner}/{repo}/commits?per_page=1",
-                headers=headers,
-                timeout=4,
+                timeout=6,
+                accept_json=True,
             )
             if count_res.status_code == 200:
                 link_header = count_res.headers.get("Link", "")
@@ -150,10 +151,10 @@ def get_github_metadata(repo_url: str) -> dict:
 
         # ── 3. Latest 100 commits ─────────────────────────────────────────────
         try:
-            cr = requests.get(
+            cr = github_get(
                 f"https://api.github.com/repos/{owner}/{repo}/commits?per_page=100",
-                headers=headers,
                 timeout=8,
+                accept_json=True,
             )
             if cr.status_code == 200:
                 commits_list = []
@@ -165,6 +166,8 @@ def get_github_metadata(repo_url: str) -> dict:
                         "date":    c.get("commit", {}).get("author", {}).get("date", ""),
                     })
                 metadata["commits"] = commits_list
+                if "total_commits" not in metadata and commits_list:
+                    metadata["total_commits"] = len(commits_list)
         except Exception as e:
             print(f"[metadata] commits fetch error (non-fatal): {e}")
 
@@ -181,13 +184,18 @@ def fetch_repo_metadata(repo_url: str, clone_path: str = None) -> dict:
     gh_metadata = get_github_metadata(repo_url)
     metadata.update(gh_metadata)
 
-    # If we have a local clone, get git metadata
+    # If we have a local clone, supplement missing fields — never overwrite fuller
+    # GitHub API commit history/count with a shallow (--depth=1) local clone.
     if clone_path:
         git_metadata = get_local_git_metadata(clone_path)
-        # Don't overwrite default_branch if already present from GH API unless git has it
         for k, v in git_metadata.items():
-            if v:
-                metadata[k] = v
+            if not v:
+                continue
+            if k == "commits" and len(metadata.get("commits", [])) >= len(v):
+                continue
+            if k == "total_commits" and metadata.get("total_commits", 0) >= v:
+                continue
+            metadata[k] = v
 
     key = _normalize_key(repo_url)
     _metadata_cache[key] = metadata

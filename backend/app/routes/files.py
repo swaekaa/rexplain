@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 import requests
 import base64
-from app.services.github_fetcher import github_session
+from app.services.github_fetcher import github_get
 
 router = APIRouter(prefix="/files", tags=["files"])
 
@@ -22,15 +22,9 @@ def get_file_content(request: FileRequest):
     owner, repo = parts[-2], parts[-1].replace(".git", "")
     
     url = f"https://api.github.com/repos/{owner}/{repo}/contents/{request.file_path}"
-    headers = {"Accept": "application/vnd.github.v3+json"}
-    
-    import os
-    token = os.environ.get("GITHUB_TOKEN", "")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
         
     try:
-        r = github_session.get(url, headers=headers, timeout=(10, 30))
+        r = github_get(url, timeout=(10, 30), accept_json=True)
         
         if r.status_code == 200:
             data = r.json()
