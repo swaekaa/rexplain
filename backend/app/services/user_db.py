@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -30,6 +31,7 @@ _engine = None
 _metadata = None
 _tables: dict = {}
 _available = False
+_init_lock = threading.Lock()
 
 
 from app.services.cache_db import _get_engine
@@ -115,33 +117,44 @@ def _build_tables():
 
 def init_db() -> bool:
     global _available
-    try:
-        engine = _get_engine()
-        _build_tables()
-        _metadata.create_all(engine)
-        
-        from sqlalchemy import text
-        with engine.begin() as conn:
-            try:
-                conn.execute(text("ALTER TABLE messages ADD COLUMN sources JSON DEFAULT '[]'::json;"))
-            except Exception:
-                pass
-            try:
-                conn.execute(text("ALTER TABLE messages ADD COLUMN confidence TEXT DEFAULT 'medium';"))
-            except Exception:
-                pass
-                
-        _available = True
-        log.info("[user_db] tables initialised")
+    with _init_lock:
+        if _available and _tables:
+            return True
+        try:
+            engine = _get_engine()
+            _build_tables()
+            _metadata.create_all(engine)
+
+            from sqlalchemy import text
+            with engine.begin() as conn:
+                try:
+                    conn.execute(text("ALTER TABLE messages ADD COLUMN sources JSON DEFAULT '[]'::json;"))
+                except Exception:
+                    pass
+                try:
+                    conn.execute(text("ALTER TABLE messages ADD COLUMN confidence TEXT DEFAULT 'medium';"))
+                except Exception:
+                    pass
+
+            _available = True
+            log.info("[user_db] tables initialised")
+            return True
+        except Exception as exc:
+            log.warning("[user_db] init failed — user features disabled: %s", exc)
+            print(f"[user_db] init failed: {exc}")
+            _available = False
+            return False
+
+
+def _ensure_ready() -> bool:
+    """Ensure user_db tables are initialized (recovers if startup background init raced or transiently failed)."""
+    if _available and _tables:
         return True
-    except Exception as exc:
-        log.warning("[user_db] init failed — user features disabled: %s", exc)
-        _available = False
-        return False
+    return init_db()
 
 
 def is_available() -> bool:
-    return _available
+    return _ensure_ready()
 
 
 @contextmanager
@@ -162,38 +175,62 @@ def _str_uuid(val) -> str:
 # ── Users ─────────────────────────────────────────────────────────────────────
 
 def get_or_create_user(google_id: str, email: str, name: str, picture: Optional[str]) -> Optional[dict]:
-    """Upsert a user by google_id. Returns user dict or None on error."""
-    if not _available:
+    """Upsert a user by google_id (with email conflict fallback). Returns user dict or None on error."""
+    if not _ensure_ready():
+        print("[user_db] get_or_create_user aborted — DB unavailable")
         return None
     try:
+        from sqlalchemy import update
         from sqlalchemy.dialects.postgresql import insert  # type: ignore
         users = _tables["users"]
         new_id = uuid.uuid4()
+        now = _now()
         stmt = (
             insert(users)
             .values(
                 id=new_id,
                 google_id=google_id,
                 email=email,
-                name=name,
+                name=name or "",
                 picture=picture,
-                last_login=_now(),
+                last_login=now,
             )
             .on_conflict_do_update(
                 index_elements=["google_id"],
                 set_={
                     "email":      email,
-                    "name":       name,
+                    "name":       name or "",
                     "picture":    picture,
-                    "last_login": _now(),
-                    "updated_at": _now(),
+                    "last_login": now,
+                    "updated_at": now,
                 },
             )
             .returning(users.c.id, users.c.email, users.c.name, users.c.picture, users.c.created_at, users.c.last_login)
         )
-        with _conn() as c:
-            row = c.execute(stmt).fetchone()
-            c.commit()
+        try:
+            with _conn() as c:
+                row = c.execute(stmt).fetchone()
+                c.commit()
+        except Exception as insert_exc:
+            # Handle rare unique email match with a new google_id cleanly
+            if "email" in str(insert_exc).lower():
+                upd = (
+                    update(users)
+                    .where(users.c.email == email)
+                    .values(
+                        google_id=google_id,
+                        name=name or "",
+                        picture=picture,
+                        last_login=now,
+                        updated_at=now,
+                    )
+                    .returning(users.c.id, users.c.email, users.c.name, users.c.picture, users.c.created_at, users.c.last_login)
+                )
+                with _conn() as c:
+                    row = c.execute(upd).fetchone()
+                    c.commit()
+            else:
+                raise
         if not row:
             return None
         return {
@@ -207,11 +244,12 @@ def get_or_create_user(google_id: str, email: str, name: str, picture: Optional[
         }
     except Exception as exc:
         log.warning("[user_db] get_or_create_user error: %s", exc)
+        print(f"[user_db] get_or_create_user error: {exc}")
         return None
 
 
 def get_user_by_id(user_id: str) -> Optional[dict]:
-    if not _available:
+    if not _ensure_ready():
         return None
     try:
         from sqlalchemy import select  # type: ignore
@@ -237,7 +275,7 @@ def get_user_by_id(user_id: str) -> Optional[dict]:
 
 def touch_user_repository(user_id: str, repo_url: str) -> bool:
     """Create or update user→repo relationship, updating last_accessed_at."""
-    if not _available:
+    if not _ensure_ready():
         return False
     try:
         from sqlalchemy.dialects.postgresql import insert  # type: ignore
@@ -267,7 +305,7 @@ def touch_user_repository(user_id: str, repo_url: str) -> bool:
 
 def get_user_repositories(user_id: str) -> list[dict]:
     """Return all repositories for a user, most recently accessed first."""
-    if not _available:
+    if not _ensure_ready():
         return []
     try:
         from sqlalchemy import select  # type: ignore
@@ -295,7 +333,7 @@ def get_user_repositories(user_id: str) -> list[dict]:
 # ── Threads ───────────────────────────────────────────────────────────────────
 
 def create_thread(user_id: str, repo_url: str, title: str = "New Conversation") -> Optional[dict]:
-    if not _available:
+    if not _ensure_ready():
         return None
     try:
         threads = _tables["threads"]
@@ -327,7 +365,7 @@ def create_thread(user_id: str, repo_url: str, title: str = "New Conversation") 
 
 
 def get_threads_for_user(user_id: str, repo_url: Optional[str] = None) -> list[dict]:
-    if not _available:
+    if not _ensure_ready():
         return []
     try:
         from sqlalchemy import select  # type: ignore
@@ -356,7 +394,7 @@ def get_threads_for_user(user_id: str, repo_url: Optional[str] = None) -> list[d
 
 def get_thread(thread_id: str, user_id: str) -> Optional[dict]:
     """Fetch thread only if it belongs to user_id (ownership check)."""
-    if not _available:
+    if not _ensure_ready():
         return None
     try:
         from sqlalchemy import select  # type: ignore
@@ -384,7 +422,7 @@ def get_thread(thread_id: str, user_id: str) -> Optional[dict]:
 
 
 def rename_thread(thread_id: str, user_id: str, title: str) -> bool:
-    if not _available:
+    if not _ensure_ready():
         return False
     try:
         threads = _tables["threads"]
@@ -405,7 +443,7 @@ def rename_thread(thread_id: str, user_id: str, title: str) -> bool:
 
 
 def delete_thread(thread_id: str, user_id: str) -> bool:
-    if not _available:
+    if not _ensure_ready():
         return False
     try:
         threads = _tables["threads"]
@@ -424,7 +462,7 @@ def delete_thread(thread_id: str, user_id: str) -> bool:
 
 
 def touch_thread_timestamp(thread_id: str) -> bool:
-    if not _available:
+    if not _ensure_ready():
         return False
     try:
         threads = _tables["threads"]
@@ -452,7 +490,7 @@ def auto_title_thread(thread_id: str, user_id: str, first_message: str) -> bool:
 # ── Messages ──────────────────────────────────────────────────────────────────
 
 def add_message(thread_id: str, role: str, content: str, sources: list = None, confidence: str = "medium") -> Optional[dict]:
-    if not _available:
+    if not _ensure_ready():
         return None
     try:
         messages = _tables["messages"]
@@ -487,7 +525,7 @@ def add_message(thread_id: str, role: str, content: str, sources: list = None, c
 
 def get_messages(thread_id: str, user_id: str) -> list[dict]:
     """Return thread messages in chronological order, verifying ownership."""
-    if not _available:
+    if not _ensure_ready():
         return []
     if get_thread(thread_id, user_id) is None:
         return []
