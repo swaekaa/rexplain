@@ -101,6 +101,7 @@ def _get_allowed_origins() -> list[str]:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_get_allowed_origins(),
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -122,4 +123,10 @@ def root():
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    from app.services import cache_db, user_db
+    return {
+        "status": "ok",
+        "db_url_set": bool(os.environ.get("DATABASE_URL", "").strip()),
+        "cache_db": cache_db.is_available(),
+        "user_db": user_db.is_available(),
+    }

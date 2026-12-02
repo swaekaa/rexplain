@@ -1493,7 +1493,7 @@ function SectionHeader({ label }) {
 
 // ─── App Root ───────────────────────────────────────────────────────────────
 export default function App() {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, authError, clearAuthError } = useAuth();
   const workspace = useWorkspace();
 
   useEffect(() => {
@@ -1616,6 +1616,19 @@ export default function App() {
   return (
     <>
       <HalftoneBackdrop subtle={Boolean(loading || result)} />
+      {authError && (
+        <div className="fixed top-16 right-4 md:right-6 z-[150] max-w-sm rounded-2xl px-4 py-3 border border-red-400/35 bg-[#09143d]/95 backdrop-blur-xl shadow-2xl flex items-start gap-3">
+          <span className="material-symbols-outlined text-red-400 !text-base mt-0.5">error</span>
+          <p className="text-xs text-red-200 leading-relaxed flex-1 m-0">{authError}</p>
+          <button
+            onClick={clearAuthError}
+            aria-label="Dismiss auth error"
+            className="text-zinc-400 hover:text-white bg-transparent border-none cursor-pointer p-0"
+          >
+            <span className="material-symbols-outlined !text-sm">close</span>
+          </button>
+        </div>
+      )}
       {loading ? (
         <LoadingState repoUrl={repoUrl} />
       ) : result ? (

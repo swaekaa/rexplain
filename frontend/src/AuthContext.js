@@ -24,6 +24,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState(null);
   const initializedRef = useRef(false);
 
   const fetchMe = useCallback(async (jwt) => {
@@ -31,10 +32,11 @@ export function AuthProvider({ children }) {
     try {
       const res = await axios.get(`${API_URL}/auth/me`, {
         headers: { Authorization: `Bearer ${jwt}` },
-        timeout: 8000,
+        timeout: 30000,
       });
       return res.data;
-    } catch {
+    } catch (err) {
+      console.warn("[auth] /auth/me failed:", err?.response?.status || err?.message);
       return null;
     }
   }, []);
@@ -60,6 +62,12 @@ export function AuthProvider({ children }) {
 
       if (authError) {
         console.warn("[auth] OAuth error:", authError);
+        const friendlyMap = {
+          db_error: "Sign in failed: backend database is unavailable (check DATABASE_URL on Render).",
+          token_exchange_failed: "Sign in failed while exchanging Google authorization code (check GOOGLE_REDIRECT_URI).",
+          access_denied: "Google sign-in was cancelled.",
+        };
+        setAuthError(friendlyMap[authError] || `Sign in error: ${authError}`);
         setLoading(false);
         return;
       }
@@ -78,7 +86,10 @@ export function AuthProvider({ children }) {
           // Persist in sessionStorage so refresh works within same browser tab/session
           try { sessionStorage.setItem("rexplain_token", jwt); } catch { }
         } else {
-          // Token invalid — clear it
+          // Token invalid or /auth/me blocked (e.g. CORS / backend down)
+          if (urlToken) {
+            setAuthError("Signed in with Google, but failed to load profile from backend (/auth/me).");
+          }
           try { sessionStorage.removeItem("rexplain_token"); } catch { }
         }
       }
@@ -121,6 +132,8 @@ export function AuthProvider({ children }) {
     token,
     loading,
     signingIn,
+    authError,
+    clearAuthError: () => setAuthError(null),
     isAuthenticated: !!user,
     login,
     logout,

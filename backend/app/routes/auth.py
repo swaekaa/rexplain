@@ -38,9 +38,9 @@ def google_login():
 
 @router.get("/google/callback")
 def google_callback(
-    code: str = Query(...),
-    state: str = Query(...),
-    error: str = Query(None),
+    code: str | None = Query(None),
+    state: str | None = Query(None),
+    error: str | None = Query(None),
 ):
     """
     Google redirects here after user grants/denies access.
@@ -51,6 +51,8 @@ def google_callback(
     # OAuth error (user denied, etc.)
     if error:
         return RedirectResponse(url=f"{frontend_url}?auth_error={error}")
+    if not code:
+        return RedirectResponse(url=f"{frontend_url}?auth_error=missing_code")
 
     # CSRF check
     if state not in _pending_states:

@@ -66,25 +66,30 @@ def _get_engine():
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql://", 1)
 
-    # External managed Postgres hosts (Neon, Supabase, Render external URLs) require SSL;
-    # internal Render service hostnames have no dot and localhost doesn't use SSL.
+    is_pg8000 = "+pg8000" in db_url
     from urllib.parse import urlparse
     parsed = urlparse(db_url)
     host = (parsed.hostname or "").lower()
-    if "." in host and host not in ("localhost", "127.0.0.1") and "sslmode=" not in db_url.lower():
+    if (
+        not is_pg8000
+        and "." in host
+        and host not in ("localhost", "127.0.0.1")
+        and "sslmode=" not in db_url.lower()
+    ):
         sep = "&" if "?" in db_url else "?"
         db_url = f"{db_url}{sep}sslmode=require"
 
     from sqlalchemy import create_engine  # type: ignore
-    _engine = create_engine(
-        db_url,
-        pool_size=5,
-        max_overflow=10,
-        pool_pre_ping=True,      # drops stale connections before use
-        pool_recycle=300,        # recycle connections every 5 min
-        connect_args={"connect_timeout": 10},
-        echo=False,
-    )
+    engine_kwargs = {
+        "pool_size": 5,
+        "max_overflow": 10,
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+        "echo": False,
+    }
+    if not is_pg8000:
+        engine_kwargs["connect_args"] = {"connect_timeout": 10}
+    _engine = create_engine(db_url, **engine_kwargs)
     return _engine
 
 
