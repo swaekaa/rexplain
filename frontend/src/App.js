@@ -312,22 +312,55 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
   });
 
   const activeSample = HALFTONE_SAMPLES[sampleIndex] || HALFTONE_SAMPLES[0];
+  const isLightInk = activeSample.ink === "dark";
+  const layout = activeSample.layout || "left";
   const handleKey = (e) => { if (e.key === "Enter") onAnalyze(); };
 
   const quickRepos = ["facebook/react", "tiangolo/fastapi", "vercel/next.js"];
 
+  // Map each layout mode to editorial hero positioning that avoids covering the artwork's subject
+  const sectionAlignClass = {
+    "left": "items-center justify-start pt-24 pb-16",
+    "right": "items-center justify-end pt-24 pb-16",
+    "top-center": "items-start justify-center pt-24 md:pt-28 pb-44",
+    "top-right": "items-start justify-end pt-24 md:pt-28 pb-44",
+    "bottom-left": "items-end justify-start pt-36 pb-20",
+  }[layout] || "items-center justify-start pt-24 pb-16";
+
+  const contentBoxClass = {
+    "left": "w-full max-w-[640px] text-left items-start",
+    "right": "w-full max-w-[640px] text-left md:text-right items-start md:items-end ml-auto",
+    "top-center": "w-full max-w-[740px] text-center items-center mx-auto",
+    "top-right": "w-full max-w-[620px] text-left md:text-right items-start md:items-end ml-auto",
+    "bottom-left": "w-full max-w-[620px] text-left items-start",
+  }[layout] || "w-full max-w-[640px] text-left items-start";
+
+  const chipJustifyClass = {
+    "right": "justify-start md:justify-end",
+    "top-right": "justify-start md:justify-end",
+    "top-center": "justify-center",
+  }[layout] || "justify-start";
+
   return (
     <div className="min-h-[100dvh] bg-[#09090b] text-zinc-100 font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden">
-      {/* Minimal Floating Header */}
-      <header className="fixed top-0 left-0 w-full z-40 flex justify-between items-center px-5 md:px-10 py-4 backdrop-blur-md border-b border-white/10 bg-zinc-950/45">
+      {/* Minimal Floating Header — adapts ink to dark vs light upper canvas */}
+      <header
+        className={`fixed top-0 left-0 w-full z-40 flex justify-between items-center px-5 md:px-10 py-3.5 backdrop-blur-md border-b transition-colors duration-300 ${
+          isLightInk
+            ? "border-black/10 bg-white/45 text-zinc-950"
+            : "border-white/10 bg-zinc-950/40 text-white"
+        }`}
+      >
         <div className="flex items-center gap-6 md:gap-10">
           <div className="flex items-center gap-3">
             <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
-            <span className="font-headline font-bold tracking-tight text-sm md:text-base text-white">RExplain</span>
+            <span className={`font-headline font-bold tracking-tight text-sm md:text-base ${isLightInk ? "text-zinc-950" : "text-white"}`}>
+              RExplain
+            </span>
           </div>
-          <nav className="hidden md:flex items-center gap-7 font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-400">
-            <a href="#capabilities" className="hover:text-white transition-colors">Capabilities</a>
-            <a href="#workflows" className="hover:text-white transition-colors">Workflows</a>
+          <nav className={`hidden md:flex items-center gap-7 font-mono text-[11px] uppercase tracking-[0.18em] ${isLightInk ? "text-zinc-700" : "text-zinc-300"}`}>
+            <a href="#capabilities" className={isLightInk ? "hover:text-black transition-colors" : "hover:text-white transition-colors"}>Capabilities</a>
+            <a href="#workflows" className={isLightInk ? "hover:text-black transition-colors" : "hover:text-white transition-colors"}>Workflows</a>
           </nav>
         </div>
         <div className="flex items-center gap-3">
@@ -335,156 +368,209 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
         </div>
       </header>
 
-      {/* Hero Section with Full-Bleed Halftone Canvas */}
-      <section className="relative min-h-[92dvh] flex flex-col items-center justify-center px-4 md:px-8 pt-28 pb-20 overflow-hidden">
+      {/* Hero Section with Full-Bleed Subject-Aware Halftone Canvas */}
+      <section className={`relative min-h-[94dvh] flex px-5 md:px-12 lg:px-16 overflow-hidden ${sectionAlignClass}`}>
         {/* Background Halftone Image */}
         <div aria-hidden="true" className="absolute inset-0 z-0">
           <img
             key={activeSample.id}
             src={activeSample.src}
             alt=""
-            className="w-full h-full object-cover object-center transition-opacity duration-500 scale-[1.01]"
+            style={{ objectPosition: activeSample.objectPos || "center center" }}
+            className="w-full h-full object-cover transition-all duration-500"
           />
-          {/* Balanced editorial scrim: preserves halftone dot texture while ensuring crisp text contrast */}
+          {/* Subject-aware directional scrim preserving focal artwork */}
           <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(ellipse 78% 60% at 50% 42%, rgba(9,9,11,0.52) 0%, rgba(9,9,11,0.72) 65%, rgba(9,9,11,0.92) 100%)",
-            }}
+            className="absolute inset-0 transition-all duration-500"
+            style={{ background: activeSample.scrim }}
           />
+          {/* Subtle bottom transition into capabilities section */}
           <div
-            className="absolute inset-x-0 bottom-0 h-44"
+            className="absolute inset-x-0 bottom-0 h-28"
             style={{
               background: "linear-gradient(to bottom, transparent 0%, #09090b 100%)",
             }}
           />
         </div>
 
-        {/* Hero Foreground */}
-        <div className="w-full max-w-4xl mx-auto text-center relative z-10 flex flex-col items-center">
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-zinc-950/60 backdrop-blur-md mb-8 animate-reveal-up">
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ backgroundColor: activeSample.accent }}
-            />
-            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-200">
-              Architectural Codebase Intelligence
-            </span>
-          </div>
-
-          <CodeTypeAnimation
-            as="h1"
-            text="RExplain"
-            className="mb-5 leading-[0.92] tracking-tighter cursor-default font-medium text-white drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)]"
-            style={{
-              fontSize: "clamp(4.25rem, 13vw, 9.25rem)",
-            }}
-          />
-
-          <p
-            className="font-headline font-bold text-zinc-100 max-w-3xl mb-10 leading-[1.12] tracking-tight animate-reveal-up drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]"
-            style={{ fontSize: "clamp(1.65rem, 3.8vw, 2.9rem)", animationDelay: "0.18s" }}
-          >
-            Unfold any GitHub repository with{" "}
-            <span className="font-serif-editorial italic font-normal text-[1.15em] text-white underline decoration-white/30 underline-offset-8">
-              clarity
-            </span>{" "}
-            and{" "}
-            <span
-              className="font-serif-editorial italic font-normal text-[1.15em]"
-              style={{ color: activeSample.accent }}
+        {/* Hero Foreground Container (aligned to each image's negative space) */}
+        <div className="w-full max-w-7xl mx-auto relative z-10 flex">
+          <div className={`flex flex-col ${contentBoxClass}`}>
+            <div
+              className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border backdrop-blur-md mb-5 animate-reveal-up ${
+                isLightInk
+                  ? "border-black/15 bg-white/65 text-zinc-900"
+                  : "border-white/20 bg-zinc-950/55 text-zinc-100"
+              }`}
             >
-              intent.
-            </span>
-          </p>
-
-          {/* Search Bar */}
-          <div
-            className="w-full max-w-2xl relative animate-reveal-up"
-            style={{ animationDelay: "0.32s" }}
-          >
-            <div className="hero-search-box relative flex flex-col sm:flex-row items-center rounded-2xl p-2 sm:pl-6 gap-2 sm:gap-0">
-              <div className="flex w-full items-center pl-3 sm:pl-0">
-                <span className="font-mono text-sm md:text-base whitespace-nowrap text-zinc-400 hidden sm:inline">
-                  github.com/
-                </span>
-                <input
-                  className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3.5 pl-1 text-white placeholder:text-zinc-500"
-                  placeholder="username/repository"
-                  type="text"
-                  value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
-                  onChange={e => {
-                    let val = e.target.value;
-                    val = val.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
-                    setRepoUrl(val);
-                  }}
-                  onKeyDown={handleKey}
-                  disabled={loading}
-                />
-              </div>
-              <button
-                className="w-full sm:w-auto sm:ml-3 bg-white text-zinc-950 px-7 py-3.5 rounded-xl font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:bg-zinc-200 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-40 flex-shrink-0"
-                onClick={() => onAnalyze()}
-                disabled={loading || !repoUrl.trim()}
-              >
-                <span>Explain</span>
-                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-              </button>
-            </div>
-
-            {error && (
-              <div className="mt-5 p-3.5 rounded-xl text-red-300 text-sm font-body border border-red-400/25 bg-red-950/60 backdrop-blur-md text-center">
-                ⚠️ {error}
-              </div>
-            )}
-
-            {/* Quick Example Chips */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400 mr-1">
-                Try:
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: activeSample.accent }}
+              />
+              <span className="font-mono text-[10px] uppercase tracking-[0.22em]">
+                Architectural Codebase Intelligence
               </span>
-              {quickRepos.map((sampleRepo) => (
-                <button
-                  key={sampleRepo}
-                  type="button"
-                  onClick={() => {
-                    setRepoUrl(sampleRepo);
-                    onAnalyze(sampleRepo);
-                  }}
-                  className="px-3 py-1 rounded-full border border-white/15 bg-zinc-950/60 hover:bg-white/15 hover:border-white/30 text-zinc-200 font-mono text-[11px] transition-all backdrop-blur-md"
-                >
-                  {sampleRepo}
-                </button>
-              ))}
             </div>
 
-            {workspaceProps?.repositories?.length > 0 && (
-              <div className="mt-8 flex flex-col items-center animate-reveal-up w-full" style={{ animationDelay: "0.45s" }}>
-                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-400 mb-3">
-                  Recent Repositories
-                </span>
-                <div className="flex flex-wrap justify-center gap-2.5 max-w-2xl">
-                  {workspaceProps.repositories.slice(0, 6).map(repo => {
-                    const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
-                    const name = parts[parts.length - 1] || repo.repo_url;
-                    return (
-                      <button
-                        key={repo.id}
-                        onClick={() => {
-                          setRepoUrl(repo.repo_url);
-                          onAnalyze(repo.repo_url);
-                        }}
-                        className="px-3.5 py-1.5 rounded-full bg-zinc-950/75 border border-white/15 hover:border-white/35 text-zinc-200 hover:text-white transition-all text-xs font-medium flex items-center gap-1.5 backdrop-blur-md"
-                      >
-                        <span className="material-symbols-outlined text-[14px] opacity-70">history</span>
-                        {name}
-                      </button>
-                    );
-                  })}
+            <CodeTypeAnimation
+              as="h1"
+              text="RExplain"
+              className={`mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold ${
+                isLightInk
+                  ? "text-zinc-950 drop-shadow-[0_2px_16px_rgba(255,255,255,0.45)]"
+                  : "text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.65)]"
+              }`}
+              style={{
+                fontSize: "clamp(3.75rem, 9.5vw, 7.25rem)",
+              }}
+            />
+
+            <p
+              className={`font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up ${
+                isLightInk
+                  ? "text-zinc-900 drop-shadow-[0_1px_12px_rgba(255,255,255,0.5)]"
+                  : "text-zinc-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)]"
+              }`}
+              style={{ fontSize: "clamp(1.35rem, 2.8vw, 2.25rem)", animationDelay: "0.14s" }}
+            >
+              Unfold any GitHub repository with{" "}
+              <span
+                className={`font-serif-editorial italic font-normal text-[1.15em] underline underline-offset-8 ${
+                  isLightInk ? "text-zinc-950 decoration-black/25" : "text-white decoration-white/30"
+                }`}
+              >
+                clarity
+              </span>{" "}
+              and{" "}
+              <span
+                className="font-serif-editorial italic font-normal text-[1.15em]"
+                style={{ color: activeSample.accent }}
+              >
+                intent.
+              </span>
+            </p>
+
+            {/* Search Bar */}
+            <div
+              className="w-full max-w-xl relative animate-reveal-up"
+              style={{ animationDelay: "0.24s" }}
+            >
+              <div
+                className={`relative flex flex-col sm:flex-row items-center rounded-2xl p-2 sm:pl-5 gap-2 sm:gap-0 backdrop-blur-xl transition-all duration-300 ${
+                  isLightInk
+                    ? "bg-white/90 border border-black/15 shadow-[0_20px_50px_rgba(15,23,42,0.16)] focus-within:border-black/35"
+                    : "bg-zinc-950/80 border border-white/25 shadow-[0_20px_50px_rgba(0,0,0,0.65)] focus-within:border-white/45"
+                }`}
+              >
+                <div className="flex w-full items-center pl-2 sm:pl-0">
+                  <span
+                    className={`font-mono text-xs md:text-sm whitespace-nowrap hidden sm:inline ${
+                      isLightInk ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                  >
+                    github.com/
+                  </span>
+                  <input
+                    className={`w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3 pl-1 ${
+                      isLightInk
+                        ? "text-zinc-950 placeholder:text-zinc-400"
+                        : "text-white placeholder:text-zinc-500"
+                    }`}
+                    placeholder="username/repository"
+                    type="text"
+                    value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
+                    onChange={e => {
+                      let val = e.target.value;
+                      val = val.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
+                      setRepoUrl(val);
+                    }}
+                    onKeyDown={handleKey}
+                    disabled={loading}
+                  />
                 </div>
+                <button
+                  className="w-full sm:w-auto sm:ml-3 px-6 py-3 rounded-xl font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:opacity-95 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-90 flex-shrink-0 shadow-md"
+                  style={{
+                    backgroundColor: activeSample.ctaBg,
+                    color: activeSample.ctaText,
+                  }}
+                  onClick={() => onAnalyze()}
+                  disabled={loading || !repoUrl.trim()}
+                >
+                  <span>Explain</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
               </div>
-            )}
+
+              {error && (
+                <div className="mt-4 p-3.5 rounded-xl text-red-200 text-sm font-body border border-red-400/30 bg-red-950/75 backdrop-blur-md text-center">
+                  ⚠️ {error}
+                </div>
+              )}
+
+              {/* Quick Example Chips */}
+              <div className={`mt-4 flex flex-wrap items-center gap-2 ${chipJustifyClass}`}>
+                <span
+                  className={`font-mono text-[10px] uppercase tracking-[0.2em] mr-1 ${
+                    isLightInk ? "text-zinc-700" : "text-zinc-300"
+                  }`}
+                >
+                  Try:
+                </span>
+                {quickRepos.map((sampleRepo) => (
+                  <button
+                    key={sampleRepo}
+                    type="button"
+                    onClick={() => {
+                      setRepoUrl(sampleRepo);
+                      onAnalyze(sampleRepo);
+                    }}
+                    className={`px-3 py-1 rounded-full border font-mono text-[11px] transition-all backdrop-blur-md ${
+                      isLightInk
+                        ? "border-black/15 bg-white/65 hover:bg-white text-zinc-900"
+                        : "border-white/20 bg-zinc-950/60 hover:bg-white/15 text-zinc-100"
+                    }`}
+                  >
+                    {sampleRepo}
+                  </button>
+                ))}
+              </div>
+
+              {workspaceProps?.repositories?.length > 0 && (
+                <div className={`mt-6 flex flex-col w-full ${chipJustifyClass}`}>
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 ${
+                      isLightInk ? "text-zinc-700" : "text-zinc-300"
+                    }`}
+                  >
+                    Recent Repositories
+                  </span>
+                  <div className={`flex flex-wrap gap-2 ${chipJustifyClass}`}>
+                    {workspaceProps.repositories.slice(0, 6).map(repo => {
+                      const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
+                      const name = parts[parts.length - 1] || repo.repo_url;
+                      return (
+                        <button
+                          key={repo.id}
+                          onClick={() => {
+                            setRepoUrl(repo.repo_url);
+                            onAnalyze(repo.repo_url);
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full border transition-all text-xs font-medium flex items-center gap-1.5 backdrop-blur-md ${
+                            isLightInk
+                              ? "bg-white/75 border-black/15 hover:border-black/35 text-zinc-900"
+                              : "bg-zinc-950/75 border-white/15 hover:border-white/40 text-zinc-100"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[14px] opacity-70">history</span>
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -659,7 +745,9 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
       </footer>
 
       {/* Temporary Sample Switcher for selecting 1 of the 20 halftone backgrounds */}
-      <HalftoneSamplePicker activeIndex={sampleIndex} setActiveIndex={setSampleIndex} />
+      {!window.location.search.includes("preview=1") && (
+        <HalftoneSamplePicker activeIndex={sampleIndex} setActiveIndex={setSampleIndex} />
+      )}
     </div>
   );
 }
