@@ -320,12 +320,12 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
 
   // Map each layout mode to editorial hero positioning that avoids covering the artwork's subject
   const sectionAlignClass = {
-    "left": "items-center justify-start pt-24 pb-16",
-    "right": "items-center justify-end pt-24 pb-16",
-    "top-center": "items-start justify-center pt-24 md:pt-28 pb-44",
-    "top-right": "items-start justify-end pt-24 md:pt-28 pb-44",
-    "bottom-left": "items-end justify-start pt-36 pb-20",
-  }[layout] || "items-center justify-start pt-24 pb-16";
+    "left": "items-center justify-start py-16 md:py-20",
+    "right": "items-center justify-end py-16 md:py-20",
+    "top-center": "items-start justify-center pt-16 md:pt-20 pb-36",
+    "top-right": "items-start justify-end pt-16 md:pt-20 pb-36",
+    "bottom-left": "items-end justify-start pt-28 pb-16",
+  }[layout] || "items-center justify-start py-16 md:py-20";
 
   const contentBoxClass = {
     "left": "w-full max-w-[640px] text-left items-start",
@@ -341,68 +341,42 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
     "top-center": "justify-center",
   }[layout] || "justify-start";
 
+  const glassSectionClass = isLightInk ? "liquid-capsule-light text-zinc-950" : "liquid-capsule text-white";
+  const subInkClass = isLightInk ? "text-zinc-700" : "text-zinc-200/85";
+
   return (
-    <div className="min-h-[100dvh] bg-[#09090b] text-zinc-100 font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden">
-      {/* Minimal Floating Header — adapts ink to dark vs light upper canvas */}
-      <header
-        className={`fixed top-0 left-0 w-full z-40 flex justify-between items-center px-5 md:px-10 py-3.5 backdrop-blur-md border-b transition-colors duration-300 ${
-          isLightInk
-            ? "border-black/10 bg-white/45 text-zinc-950"
-            : "border-white/10 bg-zinc-950/40 text-white"
-        }`}
-      >
-        <div className="flex items-center gap-6 md:gap-10">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
-            <span className={`font-headline font-bold tracking-tight text-sm md:text-base ${isLightInk ? "text-zinc-950" : "text-white"}`}>
-              RExplain
-            </span>
-          </div>
-          <nav className={`hidden md:flex items-center gap-7 font-mono text-[11px] uppercase tracking-[0.18em] ${isLightInk ? "text-zinc-700" : "text-zinc-300"}`}>
-            <a href="#capabilities" className={isLightInk ? "hover:text-black transition-colors" : "hover:text-white transition-colors"}>Capabilities</a>
-            <a href="#workflows" className={isLightInk ? "hover:text-black transition-colors" : "hover:text-white transition-colors"}>Workflows</a>
-          </nav>
-        </div>
-        <div className="flex items-center gap-3">
-          <UserMenu />
-        </div>
-      </header>
+    <div className="min-h-[100dvh] font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden">
+      {/* Fixed Full-Bleed Halftone Canvas — runs behind all floating frosted glass sections */}
+      <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none">
+        <img
+          key={activeSample.id}
+          src={activeSample.src}
+          alt=""
+          style={{ objectPosition: activeSample.objectPos || "center center" }}
+          className="w-full h-full object-cover transition-all duration-500"
+        />
+        <div
+          className="absolute inset-0 transition-all duration-500"
+          style={{ background: activeSample.scrim }}
+        />
+      </div>
 
-      {/* Hero Section with Full-Bleed Subject-Aware Halftone Canvas */}
-      <section className={`relative min-h-[94dvh] flex px-5 md:px-12 lg:px-16 overflow-hidden ${sectionAlignClass}`}>
-        {/* Background Halftone Image */}
-        <div aria-hidden="true" className="absolute inset-0 z-0">
-          <img
-            key={activeSample.id}
-            src={activeSample.src}
-            alt=""
-            style={{ objectPosition: activeSample.objectPos || "center center" }}
-            className="w-full h-full object-cover transition-all duration-500"
-          />
-          {/* Subject-aware directional scrim preserving focal artwork */}
-          <div
-            className="absolute inset-0 transition-all duration-500"
-            style={{ background: activeSample.scrim }}
-          />
-          {/* Subtle bottom transition into capabilities section */}
-          <div
-            className="absolute inset-x-0 bottom-0 h-28"
-            style={{
-              background: "linear-gradient(to bottom, transparent 0%, #09090b 100%)",
-            }}
-          />
-        </div>
+      {/* Floating Sign-in Capsule (No Top Banner) */}
+      <div className="fixed top-5 right-5 md:right-8 z-40">
+        <UserMenu />
+      </div>
 
-        {/* Hero Foreground Container (aligned to each image's negative space) */}
-        <div className="w-full max-w-7xl mx-auto relative z-10 flex">
+      {/* Hero Section */}
+      <section className={`relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 ${sectionAlignClass}`}>
+        <div className="w-full max-w-7xl mx-auto relative flex">
           <div className={`flex flex-col ${contentBoxClass}`}>
+            {/* Floating Brand + Eyebrow Capsule */}
             <div
-              className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border backdrop-blur-md mb-5 animate-reveal-up ${
-                isLightInk
-                  ? "border-black/15 bg-white/65 text-zinc-900"
-                  : "border-white/20 bg-zinc-950/55 text-zinc-100"
+              className={`inline-flex items-center gap-3 px-4 py-2 rounded-full mb-5 animate-reveal-up ${
+                isLightInk ? "liquid-capsule-light text-zinc-900" : "liquid-capsule text-zinc-100"
               }`}
             >
+              <img src="/logo.png" alt="RExplain" className="h-4 w-4 rounded-full object-contain" />
               <span
                 className="w-1.5 h-1.5 rounded-full"
                 style={{ backgroundColor: activeSample.accent }}
@@ -418,7 +392,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               className={`mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold ${
                 isLightInk
                   ? "text-zinc-950 drop-shadow-[0_2px_16px_rgba(255,255,255,0.45)]"
-                  : "text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.65)]"
+                  : "text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.55)]"
               }`}
               style={{
                 fontSize: "clamp(3.75rem, 9.5vw, 7.25rem)",
@@ -429,14 +403,14 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               className={`font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up ${
                 isLightInk
                   ? "text-zinc-900 drop-shadow-[0_1px_12px_rgba(255,255,255,0.5)]"
-                  : "text-zinc-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)]"
+                  : "text-zinc-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
               }`}
               style={{ fontSize: "clamp(1.35rem, 2.8vw, 2.25rem)", animationDelay: "0.14s" }}
             >
               Unfold any GitHub repository with{" "}
               <span
                 className={`font-serif-editorial italic font-normal text-[1.15em] underline underline-offset-8 ${
-                  isLightInk ? "text-zinc-950 decoration-black/25" : "text-white decoration-white/30"
+                  isLightInk ? "text-zinc-950 decoration-black/25" : "text-white decoration-white/35"
                 }`}
               >
                 clarity
@@ -450,22 +424,20 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               </span>
             </p>
 
-            {/* Search Bar */}
+            {/* Frosted Liquid-Glass Capsule Search Bar */}
             <div
               className="w-full max-w-xl relative animate-reveal-up"
               style={{ animationDelay: "0.24s" }}
             >
               <div
-                className={`relative flex flex-col sm:flex-row items-center rounded-2xl p-2 sm:pl-5 gap-2 sm:gap-0 backdrop-blur-xl transition-all duration-300 ${
-                  isLightInk
-                    ? "bg-white/90 border border-black/15 shadow-[0_20px_50px_rgba(15,23,42,0.16)] focus-within:border-black/35"
-                    : "bg-zinc-950/80 border border-white/25 shadow-[0_20px_50px_rgba(0,0,0,0.65)] focus-within:border-white/45"
+                className={`relative flex flex-col sm:flex-row items-center rounded-3xl sm:rounded-full p-2 sm:pl-6 gap-2 sm:gap-0 ${
+                  isLightInk ? "liquid-capsule-light" : "liquid-capsule"
                 }`}
               >
                 <div className="flex w-full items-center pl-2 sm:pl-0">
                   <span
                     className={`font-mono text-xs md:text-sm whitespace-nowrap hidden sm:inline ${
-                      isLightInk ? "text-zinc-500" : "text-zinc-400"
+                      isLightInk ? "text-zinc-700" : "text-zinc-200/75"
                     }`}
                   >
                     github.com/
@@ -473,8 +445,8 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                   <input
                     className={`w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3 pl-1 ${
                       isLightInk
-                        ? "text-zinc-950 placeholder:text-zinc-400"
-                        : "text-white placeholder:text-zinc-500"
+                        ? "text-zinc-950 placeholder:text-zinc-600/70"
+                        : "text-white placeholder:text-zinc-200/60"
                     }`}
                     placeholder="username/repository"
                     type="text"
@@ -489,7 +461,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                   />
                 </div>
                 <button
-                  className="w-full sm:w-auto sm:ml-3 px-6 py-3 rounded-xl font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:opacity-95 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-90 flex-shrink-0 shadow-md"
+                  className="w-full sm:w-auto sm:ml-3 px-7 py-3 rounded-full font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-90 flex-shrink-0 shadow-lg"
                   style={{
                     backgroundColor: activeSample.ctaBg,
                     color: activeSample.ctaText,
@@ -503,16 +475,16 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               </div>
 
               {error && (
-                <div className="mt-4 p-3.5 rounded-xl text-red-200 text-sm font-body border border-red-400/30 bg-red-950/75 backdrop-blur-md text-center">
+                <div className="mt-4 p-3.5 rounded-full text-red-100 text-sm font-body liquid-capsule border-red-400/40 text-center">
                   ⚠️ {error}
                 </div>
               )}
 
-              {/* Quick Example Chips */}
+              {/* Floating Capsule Quick Example Chips */}
               <div className={`mt-4 flex flex-wrap items-center gap-2 ${chipJustifyClass}`}>
                 <span
                   className={`font-mono text-[10px] uppercase tracking-[0.2em] mr-1 ${
-                    isLightInk ? "text-zinc-700" : "text-zinc-300"
+                    isLightInk ? "text-zinc-800" : "text-zinc-200"
                   }`}
                 >
                   Try:
@@ -525,10 +497,10 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                       setRepoUrl(sampleRepo);
                       onAnalyze(sampleRepo);
                     }}
-                    className={`px-3 py-1 rounded-full border font-mono text-[11px] transition-all backdrop-blur-md ${
+                    className={`px-3.5 py-1.5 rounded-full font-mono text-[11px] transition-all ${
                       isLightInk
-                        ? "border-black/15 bg-white/65 hover:bg-white text-zinc-900"
-                        : "border-white/20 bg-zinc-950/60 hover:bg-white/15 text-zinc-100"
+                        ? "liquid-capsule-light text-zinc-900"
+                        : "liquid-capsule text-zinc-100"
                     }`}
                   >
                     {sampleRepo}
@@ -540,7 +512,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                 <div className={`mt-6 flex flex-col w-full ${chipJustifyClass}`}>
                   <span
                     className={`font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 ${
-                      isLightInk ? "text-zinc-700" : "text-zinc-300"
+                      isLightInk ? "text-zinc-800" : "text-zinc-200"
                     }`}
                   >
                     Recent Repositories
@@ -556,13 +528,13 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                             setRepoUrl(repo.repo_url);
                             onAnalyze(repo.repo_url);
                           }}
-                          className={`px-3.5 py-1.5 rounded-full border transition-all text-xs font-medium flex items-center gap-1.5 backdrop-blur-md ${
+                          className={`px-3.5 py-1.5 rounded-full transition-all text-xs font-medium flex items-center gap-1.5 ${
                             isLightInk
-                              ? "bg-white/75 border-black/15 hover:border-black/35 text-zinc-900"
-                              : "bg-zinc-950/75 border-white/15 hover:border-white/40 text-zinc-100"
+                              ? "liquid-capsule-light text-zinc-900"
+                              : "liquid-capsule text-zinc-100"
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[14px] opacity-70">history</span>
+                          <span className="material-symbols-outlined text-[14px] opacity-75">history</span>
                           {name}
                         </button>
                       );
@@ -575,170 +547,175 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
         </div>
       </section>
 
-      {/* Capabilities Bento Grid */}
-      <section id="capabilities" className="w-full max-w-6xl mx-auto px-4 md:px-6 pt-12 pb-24 relative z-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4 border-b border-white/10 pb-6">
-          <div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-400 block mb-2">
-              01 / Capabilities
-            </span>
-            <h2 className="font-headline text-3xl md:text-4xl font-bold tracking-tight text-white">
-              From raw tree to living architecture
-            </h2>
+      {/* Floating Capsule Capabilities Section */}
+      <section id="capabilities" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-12 relative z-10">
+        <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
+          <div className={`flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 pb-6 border-b ${isLightInk ? "border-black/10" : "border-white/15"}`}>
+            <div>
+              <span className={`inline-block px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.25em] mb-3 ${isLightInk ? "bg-black/5 text-zinc-800" : "bg-white/10 text-zinc-200"}`}>
+                01 / Capabilities
+              </span>
+              <h2 className="font-headline text-3xl md:text-4xl font-bold tracking-tight">
+                From raw tree to living architecture
+              </h2>
+            </div>
+            <p className={`text-sm max-w-sm font-light ${subInkClass}`}>
+              Static scanning, framework detection, interactive tier diagrams, and grounded codebase Q&A.
+            </p>
           </div>
-          <p className="text-sm text-zinc-400 max-w-sm font-light">
-            Static scanning, framework detection, interactive tier diagrams, and grounded codebase Q&A.
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <AnimatedListItem delay={0}>
-            <div className="liquid-glass p-7 rounded-2xl flex flex-col justify-between h-auto md:h-72 group">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400">
-                  System Intelligence
-                </span>
-                <span className="material-symbols-outlined text-zinc-500 group-hover:text-white transition-colors">
-                  account_tree
-                </span>
-              </div>
-              <div className="mt-6 md:mt-0">
-                <h3 className="font-headline text-2xl font-bold text-white leading-tight mb-3">
-                  Instant Architecture Mapping
-                </h3>
-                <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
-                  Visualize the skeleton of your project. We parse modules, API routes, and dependencies into an interactive map.
-                </p>
-              </div>
-            </div>
-          </AnimatedListItem>
-
-          <AnimatedListItem delay={90}>
-            <div className="liquid-glass p-7 rounded-2xl flex flex-col justify-between h-auto md:h-72 group">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400">
-                  Cognitive Parsing
-                </span>
-                <span className="material-symbols-outlined text-zinc-500 group-hover:text-white transition-colors">
-                  neurology
-                </span>
-              </div>
-              <div className="mt-6 md:mt-0">
-                <h3 className="font-headline text-2xl font-bold text-white leading-tight mb-3">
-                  Deep Semantics
-                </h3>
-                <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
-                  Beyond syntax. RExplain surfaces the engineering intent behind folder structures, entry points, and data flow.
-                </p>
-              </div>
-            </div>
-          </AnimatedListItem>
-
-          <AnimatedListItem delay={180}>
-            <div className="liquid-glass p-7 rounded-2xl flex flex-col justify-between h-auto md:h-72 group">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400">
-                  Zero Config
-                </span>
-                <span className="material-symbols-outlined text-zinc-500 group-hover:text-white transition-colors">
-                  bolt
-                </span>
-              </div>
-              <div className="mt-6 md:mt-0">
-                <h3 className="font-headline text-2xl font-bold text-white leading-tight mb-3">
-                  Instant Access
-                </h3>
-                <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
-                  Paste any public GitHub URL and explore immediately. No local clone, no CLI setup, no indexing wait.
-                </p>
-              </div>
-            </div>
-          </AnimatedListItem>
-        </div>
-      </section>
-
-      {/* Workflows Section */}
-      <section id="workflows" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-28 relative z-10">
-        <div className="text-center mb-14">
-          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-zinc-400 mb-3 block">
-            02 / Workflows
-          </span>
-          <h2 className="font-headline text-3xl md:text-5xl font-extrabold text-white tracking-tight mb-4">
-            Built for every dev workflow
-          </h2>
-          <p className="text-zinc-400 font-body text-base md:text-lg max-w-xl mx-auto font-light">
-            One URL. Instant architectural clarity — no setup, no noise.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[
-            {
-              icon: "psychology_alt",
-              title: 'The "I Totally Read the Codebase" Bluff',
-              desc: "Drop a 50k-line repo into RExplain and grasp the full mental model in seconds. Ramp up on day one.",
-            },
-            {
-              icon: "route",
-              title: "The Spaghetti Code Autopsy",
-              desc: "Untangle that open-source project where 40 files import each other. Your X-ray machine for complex dependencies.",
-            },
-            {
-              icon: "local_fire_department",
-              title: '"Roast My Architecture"',
-              desc: "Paste any repo and ask the grounded codebase assistant to audit structure, coupling, and design trade-offs.",
-            },
-            {
-              icon: "quiz",
-              title: 'The "Vibe Coded" Interview Prep',
-              desc: "Shipped fast with AI and need to explain every layer? Trace routes, models, and entry points effortlessly.",
-            },
-            {
-              icon: "local_pizza",
-              title: "The 3 AM Hackathon Savior",
-              desc: "When nobody wants to dig through an unfamiliar library's internals at 3 AM. Ask directly with source citations.",
-            },
-            {
-              icon: "flight_takeoff",
-              title: "Architectural Tourism",
-              desc: "Take a high-altitude tour over React or FastAPI's architecture without reading 100,000 lines by hand.",
-            },
-          ].map((item) => (
-            <div
-              key={item.title}
-              className="liquid-glass p-6 rounded-2xl flex flex-col group"
-            >
-              <div className="flex items-center gap-3.5 mb-4">
-                <div className="w-9 h-9 rounded-full border border-white/15 bg-white/5 flex items-center justify-center flex-shrink-0 group-hover:bg-white group-hover:text-zinc-950 transition-colors">
-                  <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <AnimatedListItem delay={0}>
+              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
+                    System Intelligence
+                  </span>
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                    account_tree
+                  </span>
                 </div>
-                <h3 className="font-headline text-base font-bold text-white leading-snug">
-                  {item.title}
-                </h3>
+                <div className="mt-6 md:mt-0">
+                  <h3 className="font-headline text-2xl font-bold leading-tight mb-2.5">
+                    Instant Architecture Mapping
+                  </h3>
+                  <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                    Visualize the skeleton of your project. We parse modules, API routes, and dependencies into an interactive map.
+                  </p>
+                </div>
               </div>
-              <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
-                {item.desc}
-              </p>
-            </div>
-          ))}
+            </AnimatedListItem>
+
+            <AnimatedListItem delay={90}>
+              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
+                    Cognitive Parsing
+                  </span>
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                    neurology
+                  </span>
+                </div>
+                <div className="mt-6 md:mt-0">
+                  <h3 className="font-headline text-2xl font-bold leading-tight mb-2.5">
+                    Deep Semantics
+                  </h3>
+                  <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                    Beyond syntax. RExplain surfaces the engineering intent behind folder structures, entry points, and data flow.
+                  </p>
+                </div>
+              </div>
+            </AnimatedListItem>
+
+            <AnimatedListItem delay={180}>
+              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
+                    Zero Config
+                  </span>
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                    bolt
+                  </span>
+                </div>
+                <div className="mt-6 md:mt-0">
+                  <h3 className="font-headline text-2xl font-bold leading-tight mb-2.5">
+                    Instant Access
+                  </h3>
+                  <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                    Paste any public GitHub URL and explore immediately. No local clone, no CLI setup, no indexing wait.
+                  </p>
+                </div>
+              </div>
+            </AnimatedListItem>
+          </div>
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-white/10 bg-zinc-950/80 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6 py-10 px-6">
-          <div className="flex items-center gap-6">
-            <span className="text-base font-extrabold tracking-tight font-headline text-white">RExplain</span>
+      {/* Floating Capsule Workflows Section */}
+      <section id="workflows" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-16 relative z-10">
+        <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
+          <div className="text-center mb-10">
+            <span className={`inline-block px-3.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.26em] mb-3 ${isLightInk ? "bg-black/5 text-zinc-800" : "bg-white/10 text-zinc-200"}`}>
+              02 / Workflows
+            </span>
+            <h2 className="font-headline text-3xl md:text-5xl font-extrabold tracking-tight mb-3">
+              Built for every dev workflow
+            </h2>
+            <p className={`font-body text-base md:text-lg max-w-xl mx-auto font-light ${subInkClass}`}>
+              One URL. Instant architectural clarity — no setup, no noise.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              {
+                icon: "psychology_alt",
+                title: 'The "I Totally Read the Codebase" Bluff',
+                desc: "Drop a 50k-line repo into RExplain and grasp the full mental model in seconds. Ramp up on day one.",
+              },
+              {
+                icon: "route",
+                title: "The Spaghetti Code Autopsy",
+                desc: "Untangle that open-source project where 40 files import each other. Your X-ray machine for complex dependencies.",
+              },
+              {
+                icon: "local_fire_department",
+                title: '"Roast My Architecture"',
+                desc: "Paste any repo and ask the grounded codebase assistant to audit structure, coupling, and design trade-offs.",
+              },
+              {
+                icon: "quiz",
+                title: 'The "Vibe Coded" Interview Prep',
+                desc: "Shipped fast with AI and need to explain every layer? Trace routes, models, and entry points effortlessly.",
+              },
+              {
+                icon: "local_pizza",
+                title: "The 3 AM Hackathon Savior",
+                desc: "When nobody wants to dig through an unfamiliar library's internals at 3 AM. Ask directly with source citations.",
+              },
+              {
+                icon: "flight_takeoff",
+                title: "Architectural Tourism",
+                desc: "Take a high-altitude tour over React or FastAPI's architecture without reading 100,000 lines by hand.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className={`p-6 rounded-[2rem] flex flex-col group ${glassSectionClass}`}
+              >
+                <div className="flex items-center gap-3.5 mb-3.5">
+                  <div className={`w-9 h-9 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${isLightInk ? "border-black/15 bg-black/5 group-hover:bg-zinc-950 group-hover:text-white" : "border-white/25 bg-white/10 group-hover:bg-white group-hover:text-zinc-950"}`}>
+                    <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
+                  </div>
+                  <h3 className="font-headline text-base font-bold leading-snug">
+                    {item.title}
+                  </h3>
+                </div>
+                <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Floating Capsule Footer */}
+      <footer className="relative z-10 px-4 md:px-6 pb-14">
+        <div className={`max-w-4xl mx-auto rounded-full px-7 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 ${glassSectionClass}`}>
+          <div className="flex items-center gap-5">
+            <span className="text-base font-extrabold tracking-tight font-headline">RExplain</span>
             <a
               href="https://github.com/swaekaa/rexplain"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400 hover:text-white transition-colors flex items-center gap-1"
+              className={`font-mono text-[10px] uppercase tracking-[0.2em] transition-colors flex items-center gap-1 ${subInkClass} hover:opacity-100`}
             >
               GitHub
               <span className="material-symbols-outlined !text-[12px]">open_in_new</span>
             </a>
           </div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+          <div className={`font-mono text-[10px] uppercase tracking-[0.2em] ${subInkClass}`}>
             © 2026 RExplain AI · Architectural Intelligence
           </div>
         </div>
