@@ -295,18 +295,6 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
       <section className="relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 items-center justify-start py-16 md:py-20">
         <div className="w-full max-w-7xl mx-auto relative flex">
           <div className="flex flex-col w-full max-w-[640px] text-left items-start">
-            {/* Floating Brand + Eyebrow Capsule */}
-            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full mb-5 liquid-capsule text-zinc-100">
-              <img src="/logo.png" alt="RExplain" className="h-4 w-4 rounded-full object-contain" />
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: activeTheme.accent }}
-              />
-              <span className="font-mono text-[10px] uppercase tracking-[0.22em]">
-                Architectural Codebase Intelligence
-              </span>
-            </div>
-
             <CodeTypeAnimation
               as="h1"
               text="RExplain"
