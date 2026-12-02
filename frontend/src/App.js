@@ -372,7 +372,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
           <div className={`flex flex-col ${contentBoxClass}`}>
             {/* Floating Brand + Eyebrow Capsule */}
             <div
-              className={`inline-flex items-center gap-3 px-4 py-2 rounded-full mb-5 animate-reveal-up ${
+              className={`inline-flex items-center gap-3 px-4 py-2 rounded-full mb-5 ${
                 isLightInk ? "liquid-capsule-light text-zinc-900" : "liquid-capsule text-zinc-100"
               }`}
             >
@@ -424,11 +424,8 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               </span>
             </p>
 
-            {/* Frosted Liquid-Glass Capsule Search Bar */}
-            <div
-              className="w-full max-w-xl relative animate-reveal-up"
-              style={{ animationDelay: "0.24s" }}
-            >
+            {/* Frosted Liquid-Glass Capsule Search Bar (no transform ancestor so backdrop-filter frosts cleanly) */}
+            <div className="w-full max-w-xl relative">
               <div
                 className={`relative flex flex-col sm:flex-row items-center rounded-3xl sm:rounded-full p-2 sm:pl-6 gap-2 sm:gap-0 ${
                   isLightInk ? "liquid-capsule-light" : "liquid-capsule"
