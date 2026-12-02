@@ -20,7 +20,7 @@ export default function AnimatedCircularProgressBar({
   value = 0,
   size = 80,
   stroke = 6,
-  color = "#a855f7",
+  color = "#fde047",
   trackColor = "rgba(168,85,247,0.12)",
   label,
   animate = true,

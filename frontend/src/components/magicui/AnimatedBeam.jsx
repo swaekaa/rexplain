@@ -30,7 +30,7 @@ export default function AnimatedBeam({
   containerRef,
   fromRef,
   toRef,
-  color = "#a855f7",
+  color = "#fde047",
   width = 2,
   dasharray = "6 4",
   duration = 2,

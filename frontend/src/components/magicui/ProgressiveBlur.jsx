@@ -32,7 +32,7 @@ export default function ProgressiveBlur({
   style = {},
 }) {
   // Read the current --bg-page color
-  const [bgColor, setBgColor] = useState("#09090b");
+  const [bgColor, setBgColor] = useState("#060f30");
 
   useEffect(() => {
     const val = getComputedStyle(document.documentElement)

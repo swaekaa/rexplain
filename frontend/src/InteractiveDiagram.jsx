@@ -31,7 +31,7 @@ import "@xyflow/react/dist/style.css";
 // ── Layer colour palette ──────────────────────────────────────────────────────
 
 const LAYER_COLORS = {
-  frontend:  { border: "#a855f7", bg: "rgba(168,85,247,0.08)", accent: "#a855f7" },
+  frontend:  { border: "#fde047", bg: "rgba(253,224,71,0.08)", accent: "#fde047" },
   route:     { border: "#3b82f6", bg: "rgba(59,130,246,0.08)", accent: "#3b82f6" },
   backend:   { border: "#3b82f6", bg: "rgba(59,130,246,0.08)", accent: "#3b82f6" },
   service:   { border: "#10b981", bg: "rgba(16,185,129,0.08)", accent: "#10b981" },
@@ -46,28 +46,28 @@ function getLayer(layer) {
   return LAYER_COLORS[layer] || LAYER_COLOR_DEFAULT;
 }
 
-// ── Editorial obsidian surface palette ────────────────────────────────────────
+// ── Cobalt Bust surface palette ──────────────────────────────────────────────
 function getThemeColors() {
   return {
     isDark: true,
-    nodeBg: 'rgba(255,255,255,0.04)',
-    nodeText: '#f4f4f5',
-    nodeTextSub: '#a1a1aa',
-    surfaceBg: '#0f0f14',
-    surfaceBorder: 'rgba(255,255,255,0.09)',
-    inspectorBg: '#16161c',
-    inspectorBorder: 'rgba(255,255,255,0.09)',
-    legendBg: 'rgba(15,15,20,0.92)',
-    legendBorder: 'rgba(255,255,255,0.09)',
-    legendText: '#a1a1aa',
-    controlBg: '#18181f',
+    nodeBg: 'rgba(8,16,48,0.45)',
+    nodeText: '#f8fafc',
+    nodeTextSub: '#cbd5e1',
+    surfaceBg: 'rgba(7,14,42,0.72)',
+    surfaceBorder: 'rgba(255,255,255,0.08)',
+    inspectorBg: '#09143c',
+    inspectorBorder: 'rgba(255,255,255,0.08)',
+    legendBg: 'rgba(7,14,42,0.92)',
+    legendBorder: 'rgba(255,255,255,0.08)',
+    legendText: '#cbd5e1',
+    controlBg: '#0c194a',
     controlBorder: 'rgba(255,255,255,0.10)',
-    controlIcon: '#a1a1aa',
-    controlIconHover: '#f4f4f5',
-    controlHoverBg: 'rgba(255,255,255,0.06)',
-    hintText: '#71717a',
-    dotColor: 'rgba(255,255,255,0.05)',
-    maskColor: 'rgba(0,0,0,0.72)',
+    controlIcon: '#cbd5e1',
+    controlIconHover: '#fde047',
+    controlHoverBg: 'rgba(253,224,71,0.08)',
+    hintText: '#94a3b8',
+    dotColor: 'rgba(255,255,255,0.06)',
+    maskColor: 'rgba(5,10,32,0.72)',
   };
 }
 
@@ -270,7 +270,7 @@ function styledEdges(rawEdges) {
     return {
       ...e,
       style: {
-        stroke: isTier ? "#a855f7" : isContains ? "#484f5844" : "#388bfd44",
+        stroke: isTier ? "#fde047" : isContains ? "#60a5fa33" : "#60a5fa55",
         strokeWidth: isTier ? 2 : 1,
       },
       labelStyle: {
@@ -287,7 +287,7 @@ function styledEdges(rawEdges) {
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: isTier ? "#a855f7" : "#484f58",
+        color: isTier ? "#fde047" : "#94a3b8",
         width: isTier ? 16 : 10,
         height: isTier ? 16 : 10,
       },

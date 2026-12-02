@@ -6,64 +6,66 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* Backgrounds */
-  --bg-page:              #09090b;
-  --bg-surface:           #111115;
-  --bg-surface-alt:       #18181d;
+  /* Backgrounds — Cobalt Bust palette */
+  --bg-page:              #060f30;
+  --bg-surface:           rgba(8, 16, 48, 0.88);
+  --bg-surface-alt:       rgba(12, 24, 68, 0.92);
   --bg-subtle:            rgba(255, 255, 255, 0.04);
-  --bg-overlay:           rgba(0, 0, 0, 0.78);
+  --bg-overlay:           rgba(4, 10, 32, 0.78);
 
   /* Text */
-  --text-primary:         #f4f4f5;
-  --text-secondary:       #a1a1aa;
-  --text-tertiary:        #71717a;
-  --text-inverse:         #09090b;
+  --text-primary:         #f8fafc;
+  --text-secondary:       #cbd5e1;
+  --text-tertiary:        #94a3b8;
+  --text-inverse:         #091540;
 
   /* Borders */
-  --border-default:       rgba(255, 255, 255, 0.05);
+  --border-default:       rgba(255, 255, 255, 0.06);
   --border-subtle:        rgba(255, 255, 255, 0.03);
-  --border-strong:        rgba(255, 255, 255, 0.11);
+  --border-strong:        rgba(255, 255, 255, 0.12);
 
-  /* Accents */
-  --accent-purple:        #a855f7;
-  --accent-purple-10:     rgba(168, 85, 247, 0.12);
-  --accent-purple-20:     rgba(168, 85, 247, 0.22);
-  --accent-purple-30:     rgba(168, 85, 247, 0.35);
-  --accent-burgundy:      #c0365c;
-  --accent-burgundy-10:   rgba(192, 54, 92, 0.12);
+  /* Brand Accents — Cobalt Blue & Warm Gold */
+  --accent-gold:          #fde047;
+  --accent-cobalt:        #60a5fa;
+  --accent-purple:        #fde047;
+  --accent-purple-10:     rgba(253, 224, 71, 0.10);
+  --accent-purple-20:     rgba(253, 224, 71, 0.20);
+  --accent-purple-30:     rgba(253, 224, 71, 0.32);
+  --accent-burgundy:      #60a5fa;
+  --accent-burgundy-10:   rgba(96, 165, 250, 0.12);
 
   /* Cards / surfaces */
-  --surface-card:         rgba(10, 14, 34, 0.24);
-  --surface-card-hover:   rgba(14, 20, 48, 0.36);
-  --surface-input:        rgba(255, 255, 255, 0.04);
-  --surface-input-border: rgba(255, 255, 255, 0.07);
+  --surface-card:         rgba(8, 16, 48, 0.24);
+  --surface-card-hover:   rgba(14, 28, 82, 0.36);
+  --surface-input:        rgba(255, 255, 255, 0.05);
+  --surface-input-border: rgba(255, 255, 255, 0.08);
 
   /* Charts */
-  --chart-tooltip-bg:     #141419;
+  --chart-tooltip-bg:     #081238;
   --chart-tooltip-border: rgba(255, 255, 255, 0.10);
-  --chart-tooltip-text:   #f4f4f5;
-  --chart-axis:           #52525b;
+  --chart-tooltip-text:   #f8fafc;
+  --chart-axis:           #64748b;
 
   /* Diagram */
-  --diagram-bg:           #0f0f14;
-  --diagram-border:       rgba(255, 255, 255, 0.09);
-  --diagram-node-text:    #f4f4f5;
-  --diagram-control-bg:   #18181f;
+  --diagram-bg:           rgba(7, 14, 42, 0.68);
+  --diagram-border:       rgba(255, 255, 255, 0.08);
+  --diagram-node-text:    #f8fafc;
+  --diagram-control-bg:   #0c194a;
   --diagram-control-border: rgba(255, 255, 255, 0.10);
-  --diagram-control-icon: #a1a1aa;
-  --diagram-legend-bg:    rgba(15, 15, 20, 0.92);
+  --diagram-control-icon: #cbd5e1;
+  --diagram-legend-bg:    rgba(7, 14, 42, 0.90);
 
   /* Prose */
-  --prose-border:         rgba(255, 255, 255, 0.10);
+  --prose-border:         rgba(255, 255, 255, 0.08);
   --prose-code-bg:        rgba(255, 255, 255, 0.07);
-  --prose-pre-bg:         rgba(255, 255, 255, 0.03);
+  --prose-pre-bg:         rgba(8, 16, 48, 0.45);
 
   /* Navbar */
-  --nav-bg:               rgba(9, 9, 11, 0.55);
-  --nav-border:           rgba(255, 255, 255, 0.08);
+  --nav-bg:               rgba(6, 15, 48, 0.55);
+  --nav-border:           rgba(255, 255, 255, 0.06);
 
   /* Scrollbar */
-  --scrollbar-thumb:      rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb:      rgba(253, 224, 71, 0.22);
   --scrollbar-track:      transparent;
 }
 
@@ -264,13 +266,13 @@ input:-webkit-autofill:active {
 
 /* ── Text selection ─────────────────────────────────────────────────────────── */
 ::selection {
-  background: #ffffff;
-  color: #09090b;
+  background: #fde047;
+  color: #091540;
 }
 
 ::-moz-selection {
-  background: #ffffff;
-  color: #09090b;
+  background: #fde047;
+  color: #091540;
 }
 
 /* ── User-select rules ──────────────────────────────────────────────────────── */

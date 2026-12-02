@@ -45,7 +45,7 @@ function RenameInput({ thread, onSave, onCancel }) {
           if (e.key === "Escape") onCancel();
         }}
         onBlur={handleSave}
-        className="w-full bg-[color:var(--surface-input)] border border-[color:var(--surface-input-border)] rounded-full px-3 py-1 text-primary font-body text-[12px] font-medium focus:outline-none focus:border-[color:var(--accent-purple)] shadow-inner"
+        className="w-full bg-[color:var(--surface-input)] border border-[color:var(--surface-input-border)] rounded-full px-3 py-1 text-primary font-body text-[12px] font-medium focus:outline-none focus:border-[#fde047]/60 shadow-inner"
         aria-label="Rename thread"
       />
     </div>
@@ -95,7 +95,7 @@ export default function WorkspaceSidebar({
       {/* Thin repo-switching loading bar at the very top */}
       {isRepoSwitching && (
         <div className="w-full h-[2px] bg-transparent relative overflow-hidden flex-shrink-0">
-          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-accent-purple animate-shimmer" />
+          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[#fde047] animate-shimmer" />
         </div>
       )}
 
@@ -130,7 +130,7 @@ export default function WorkspaceSidebar({
                 <div
                   className={`flex items-center justify-between w-full px-4 py-2 rounded-2xl transition-all ${
                     isCurrent
-                      ? "bg-accent-purple/10 text-accent-purple shadow-[inset_0_2px_10px_rgba(0,0,0,0.02)]"
+                      ? "bg-[#fde047]/12 text-[#fde047] shadow-[inset_0_2px_10px_rgba(0,0,0,0.04)]"
                       : "text-primary/70 hover:bg-primary/[0.03] hover:text-primary"
                   }`}
                 >
@@ -152,7 +152,7 @@ export default function WorkspaceSidebar({
                       onClick={() => onSelectRepo(repo.repo_url)}
                       title="Switch to this repository"
                       aria-label={`Switch to ${name}`}
-                      className="ml-2 w-7 h-7 rounded-full bg-primary/5 hover:bg-accent-purple/20 hover:text-accent-purple text-primary/40 flex items-center justify-center transition-colors shrink-0"
+                      className="ml-2 w-7 h-7 rounded-full bg-primary/5 hover:bg-[#fde047]/20 hover:text-[#fde047] text-primary/40 flex items-center justify-center transition-colors shrink-0"
                     >
                       <span className="material-symbols-outlined text-[14px]">play_arrow</span>
                     </button>
@@ -202,7 +202,7 @@ export default function WorkspaceSidebar({
                                 aria-current={isActive ? "true" : undefined}
                                 className={`w-full text-left px-3 py-1.5 rounded-xl transition-all relative overflow-hidden flex items-center justify-between ${
                                   isActive
-                                    ? "text-accent-purple font-semibold"
+                                    ? "text-[#fde047] font-semibold"
                                     : "text-secondary/70 hover:text-primary hover:bg-primary/5 font-medium"
                                 }`}
                               >
@@ -267,7 +267,7 @@ export default function WorkspaceSidebar({
         <button
           onClick={onNewThread}
           aria-label="New Thread"
-          className="w-full text-secondary/70 hover:text-accent-purple font-semibold tracking-wide text-[12px] rounded-2xl py-3 flex items-center justify-center gap-2 transition-all hover:bg-accent-purple/10 active:scale-[0.98] border border-white/[0.06] hover:border-accent-purple/30"
+          className="w-full text-secondary/70 hover:text-[#fde047] font-semibold tracking-wide text-[12px] rounded-2xl py-3 flex items-center justify-center gap-2 transition-all hover:bg-[#fde047]/10 active:scale-[0.98] border border-white/[0.06] hover:border-[#fde047]/30"
         >
           <span className="material-symbols-outlined text-[16px]">add</span>
           New Thread

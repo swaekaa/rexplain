@@ -138,10 +138,10 @@ function CommitGraph({ commits }) {
 
   if (data.length === 0) return null;
 
-  const tooltipBg = '#141419';
+  const tooltipBg = '#081238';
   const tooltipBorder = 'rgba(255,255,255,0.10)';
-  const tooltipText = '#f4f4f5';
-  const axisColor = '#52525b';
+  const tooltipText = '#f8fafc';
+  const axisColor = '#64748b';
 
   return (
     <div className="h-[220px] w-full mt-2">
@@ -151,10 +151,10 @@ function CommitGraph({ commits }) {
           <YAxis stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} allowDecimals={false} />
           <Tooltip
             contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.35)' }}
-            itemStyle={{ color: "#e4e4e7" }}
+            itemStyle={{ color: "#fde047" }}
             formatter={(val) => [val, 'Commits']}
           />
-          <Line type="monotone" dataKey="count" stroke="#e4e4e7" strokeWidth={2} dot={{ r: 3, fill: "#e4e4e7" }} activeDot={{ r: 5, fill: "#ffffff" }} />
+          <Line type="monotone" dataKey="count" stroke="#fde047" strokeWidth={2} dot={{ r: 3, fill: "#fde047" }} activeDot={{ r: 5, fill: "#fef08a" }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -167,11 +167,11 @@ function FileTypesGraph({ langs }) {
 
   const data = langs.map(([ext, count]) => ({ ext, count }));
 
-  const tooltipBg = '#141419';
+  const tooltipBg = '#081238';
   const tooltipBorder = 'rgba(255,255,255,0.10)';
-  const tooltipText = '#f4f4f5';
-  const axisColor = '#52525b';
-  const cursorFill = 'rgba(255,255,255,0.04)';
+  const tooltipText = '#f8fafc';
+  const axisColor = '#64748b';
+  const cursorFill = 'rgba(253,224,71,0.06)';
 
   return (
     <div className="h-[200px] w-full mt-2">
@@ -181,10 +181,10 @@ function FileTypesGraph({ langs }) {
           <YAxis stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <Tooltip
             contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, color: tooltipText, fontSize: 12 }}
-            itemStyle={{ color: "#e4e4e7" }}
+            itemStyle={{ color: "#fde047" }}
             cursor={{ fill: cursorFill }}
           />
-          <Bar dataKey="count" fill="#e4e4e7" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="count" fill="#fde047" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -531,8 +531,8 @@ function LoadingState({ repoUrl }) {
                   value={waking ? 45 : 72}
                   size={72}
                   stroke={5}
-                  color="#a855f7"
-                  trackColor="rgba(168,85,247,0.1)"
+                  color="#fde047"
+                  trackColor="rgba(253,224,71,0.14)"
                   label={waking ? "…" : undefined}
                   animate
                   duration={2000}
@@ -541,8 +541,8 @@ function LoadingState({ repoUrl }) {
 
               <div className="space-y-4 md:space-y-6">
                 <div className="inline-flex items-center gap-2 md:gap-3 justify-center">
-                  <div className="w-6 md:w-8 h-[1px] animate-pulse" style={{ background: 'var(--accent-burgundy)' }}></div>
-                  <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold animate-pulse" style={{ color: 'var(--accent-burgundy)' }}>System Insight</span>
+                  <div className="w-6 md:w-8 h-[1px] animate-pulse" style={{ background: '#fde047' }}></div>
+                  <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold animate-pulse" style={{ color: '#fde047' }}>System Insight</span>
                 </div>
                 <h1 className="text-4xl md:text-5xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary animate-breathing">
                   {waking ? "Waking Backend" : "Analyzing"}<br />Repository
@@ -555,21 +555,21 @@ function LoadingState({ repoUrl }) {
           </div>
 
           <div className="w-64 h-[1px] bg-primary/10 overflow-hidden relative mb-16">
-            <div className="absolute inset-0 w-1/3 h-full bg-accent-purple animate-shimmer"></div>
+            <div className="absolute inset-0 w-1/3 h-full bg-[#fde047] animate-shimmer"></div>
           </div>
 
           <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Repository</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors">folder</span>
+                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors">folder</span>
               </div>
               <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">{repoName}</span>
             </div>
             <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Source</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors">cloud</span>
+                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors">cloud</span>
               </div>
               <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">GitHub URL</span>
             </div>
@@ -607,9 +607,9 @@ function SourcePill({ path }) {
   return (
     <span
       title={path}
-      className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-outline bg-primary/5 hover:bg-accent-purple/10 hover:border-accent-purple/40 hover:text-accent-purple transition-all cursor-pointer group"
+      className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-white/[0.08] bg-white/[0.04] hover:bg-[#fde047]/10 hover:border-[#fde047]/40 hover:text-[#fde047] transition-all cursor-pointer group"
     >
-      <span className="material-symbols-outlined !text-[10px] text-primary group-hover:text-accent-purple transition-colors">description</span>
+      <span className="material-symbols-outlined !text-[10px] text-primary group-hover:text-[#fde047] transition-colors">description</span>
       {name}
     </span>
   );
@@ -647,9 +647,9 @@ function AssistantBubble({ msg, isLatest }) {
     return (
       <div className="flex items-center gap-1.5 py-0.5 px-1">
         {[0, 1, 2].map(i => (
-          <div key={i} className="w-1.5 h-1.5 rounded-full bg-accent-purple/70 animate-breathing" style={{ animationDelay: `${i * 0.18}s` }} />
+          <div key={i} className="w-1.5 h-1.5 rounded-full bg-[#fde047]/80 animate-breathing" style={{ animationDelay: `${i * 0.18}s` }} />
         ))}
-        <span className="text-[10px] text-accent-purple/70 tracking-widest font-bold uppercase ml-1">Generating…</span>
+        <span className="text-[10px] text-[#fde047]/80 tracking-widest font-bold uppercase ml-1">Generating…</span>
       </div>
     );
   }
@@ -862,19 +862,19 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
     <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: "transparent", position: "relative" }}>
       <div className="px-4 md:px-8 pt-16 md:pt-20 pb-3 md:pb-4 flex items-center justify-between border-b border-white/[0.05] flex-shrink-0 relative z-20 bg-transparent">
         <div className="flex items-center gap-2 md:gap-3">
-          <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-accent-purple/20 flex items-center justify-center">
-            <span className="material-symbols-outlined text-accent-purple !text-base md:!text-lg">auto_awesome</span>
+          <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-[#fde047]/15 flex items-center justify-center">
+            <span className="material-symbols-outlined text-[#fde047] !text-base md:!text-lg">auto_awesome</span>
           </div>
           <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Assistant Core</span>
         </div>
-        <button onClick={handleResetChat} title="New Thread" className="text-secondary/60 hover:text-accent-purple transition-colors flex items-center justify-center p-1.5 md:p-2 rounded-lg hover:bg-primary/10 active:scale-95">
+        <button onClick={handleResetChat} title="New Thread" className="text-secondary/60 hover:text-[#fde047] transition-colors flex items-center justify-center p-1.5 md:p-2 rounded-lg hover:bg-primary/10 active:scale-95">
           <span className="material-symbols-outlined">add</span>
         </button>
       </div>
 
       {(workspaceProps?.loadingMessages || workspaceProps?.isRepoSwitching) && (
         <div className="w-full h-[2px] bg-transparent relative overflow-hidden flex-shrink-0 z-30 -mb-[2px]">
-          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-accent-purple animate-shimmer" />
+          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[#fde047] animate-shimmer" />
         </div>
       )}
 
@@ -896,7 +896,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
               </div>
             )}
             {msg.role === "assistant" && (
-              <div className="p-4 rounded-xl max-w-[85%] bg-accent-purple/10 border border-accent-purple/60 backdrop-blur-md text-primary font-body text-sm leading-relaxed shadow-sm">
+              <div className="p-4 rounded-xl max-w-[85%] bg-blue-950/35 border border-[#60a5fa]/30 backdrop-blur-md text-primary font-body text-sm leading-relaxed shadow-sm">
                 <AssistantBubble msg={msg} isLatest={i === latestAssistantIdx} />
               </div>
             )}
@@ -931,7 +931,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
             disabled={asking}
           />
           <button
-            className="absolute right-2 md:right-3 bottom-2 md:top-1/2 md:-translate-y-1/2 w-8 h-8 bg-primary text-background rounded-lg flex items-center justify-center hover:bg-accent-purple hover:text-white transition-colors disabled:opacity-50 disabled:bg-primary/50 active:scale-95"
+            className="absolute right-2 md:right-3 bottom-2 md:top-1/2 md:-translate-y-1/2 w-8 h-8 bg-[#fde047] text-[#091540] rounded-lg flex items-center justify-center hover:bg-[#fef08a] transition-colors disabled:opacity-45 active:scale-95"
             onClick={ask}
             disabled={asking || !input.trim()}
           >
@@ -1080,8 +1080,8 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
             {/* Hero Analysis Header */}
             <section className="mb-10 md:mb-16 space-y-3 md:space-y-4 animate-reveal-up">
               <div className="inline-flex items-center gap-2 md:gap-3 mb-1">
-                <div className="w-6 md:w-8 h-[1px]" style={{ background: '#800020' }}></div>
-                <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold" style={{ color: '#800020' }}>Structural Mapping</span>
+                <div className="w-6 md:w-8 h-[1px]" style={{ background: '#fde047' }}></div>
+                <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold" style={{ color: '#fde047' }}>Structural Mapping</span>
               </div>
               <h1 className="text-5xl md:text-7xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary break-all">
                 {repoName}
@@ -1090,7 +1090,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                 Repository Analysis
               </h2>
               <p className="text-primary font-body text-sm md:text-base leading-relaxed font-light break-words mt-4">
-                Breakdown of <a href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`} target="_blank" rel="noopener noreferrer" className="font-bold border-b pb-[1px] hover:opacity-80 transition-opacity duration-300 break-all" style={{ color: '#800020', borderColor: 'rgba(128,0,32,0.3)' }}>{repoName}</a>. Analyzed in <span className="font-medium text-primary drop-shadow-none">{result._elapsed || "~5"}s</span>.
+                Breakdown of <a href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`} target="_blank" rel="noopener noreferrer" className="font-bold border-b pb-[1px] hover:opacity-80 transition-opacity duration-300 break-all" style={{ color: '#fde047', borderColor: 'rgba(253,224,71,0.35)' }}>{repoName}</a>. Analyzed in <span className="font-medium text-primary drop-shadow-none">{result._elapsed || "~5"}s</span>.
               </p>
             </section>
 
@@ -1145,10 +1145,10 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                 {stackItems.map(({ label, value, icon }) => (
                   <div key={label} className="liquid-glass p-5 md:p-6 h-auto sm:h-40 flex sm:flex-col justify-between items-center sm:items-stretch group rounded-xl gap-2 sm:gap-0">
                     <div className="flex sm:justify-between items-center sm:items-start w-full sm:w-auto gap-3 sm:gap-0">
-                      <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors order-first sm:order-last">{icon}</span>
+                      <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors order-first sm:order-last">{icon}</span>
                       <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">{label}</span>
                     </div>
-                    <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary group-hover:text-accent-purple transition-all duration-300 w-full text-right sm:text-left truncate">{value || "Not detected"}</span>
+                    <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary group-hover:text-[#fde047] transition-all duration-300 w-full text-right sm:text-left truncate">{value || "Not detected"}</span>
                   </div>
                 ))}
               </div>
@@ -1166,7 +1166,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                   <button
                     onClick={() => setDiagramView("interactive")}
                     className={`px-3 py-1.5 rounded text-[9px] font-bold uppercase tracking-widest transition-all ${diagramView === "interactive"
-                        ? "bg-accent-purple text-white"
+                        ? "bg-[#fde047] text-[#091540]"
                         : "text-secondary/40 hover:text-primary"
                       }`}
                   >
@@ -1265,15 +1265,15 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                     return (
                       <div key={i} onClick={() => setPreviewFile(file)} className="group liquid-glass p-4 md:p-5 rounded-xl flex justify-between items-center hover:bg-primary/[0.05] transition-all cursor-pointer">
                         <div className="flex items-center gap-3 md:gap-4 overflow-hidden">
-                          <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-primary/5 group-hover:bg-accent-purple transition-colors rounded-lg">
-                            <span className="material-symbols-outlined text-secondary/60 group-hover:text-white text-sm md:text-base">{icon}</span>
+                          <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-white/[0.04] group-hover:bg-[#fde047] transition-colors rounded-lg">
+                            <span className="material-symbols-outlined text-secondary/60 group-hover:text-[#091540] text-sm md:text-base">{icon}</span>
                           </div>
                           <div className="flex flex-col overflow-hidden">
                             <span className="text-sm font-bold font-headline tracking-tight text-primary truncate">{name}</span>
                             <span className="text-[9px] md:text-[10px] text-secondary/60 font-medium uppercase tracking-wider truncate">{file}</span>
                           </div>
                         </div>
-                        <span className="material-symbols-outlined text-secondary/20 group-hover:text-[#800020] transition-all flex-shrink-0 ml-2">arrow_forward</span>
+                        <span className="material-symbols-outlined text-secondary/20 group-hover:text-[#fde047] transition-all flex-shrink-0 ml-2">arrow_forward</span>
                       </div>
                     )
                   })}
@@ -1293,7 +1293,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                   {result.entry_points.map(ep => (
                     <div key={ep} onClick={() => setPreviewFile(ep)}
                       className="liquid-glass px-3 md:px-4 py-2 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-primary/5 transition-colors">
-                      <span className="material-symbols-outlined text-accent-purple !text-sm md:!text-base">play_circle</span>
+                      <span className="material-symbols-outlined text-[#fde047] !text-sm md:!text-base">play_circle</span>
                       <span className="text-xs md:text-sm font-medium text-primary font-body truncate">{ep}</span>
                     </div>
                   ))}
@@ -1346,10 +1346,10 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
           {/* FAB */}
           <button
             onClick={() => setChatOpen(true)}
-            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-accent-purple shadow-[0_8px_32px_rgba(168,85,247,0.5)] flex items-center justify-center active:scale-95 transition-transform"
+            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#fde047] shadow-[0_8px_32px_rgba(253,224,71,0.4)] flex items-center justify-center active:scale-95 transition-transform"
             aria-label="Open AI Chat"
           >
-            <span className="material-symbols-outlined text-white !text-2xl">auto_awesome</span>
+            <span className="material-symbols-outlined text-[#091540] !text-2xl">auto_awesome</span>
           </button>
 
           {/* Slide-up drawer backdrop */}
@@ -1371,8 +1371,8 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
             {/* Drawer handle + header */}
             <div className="flex items-center justify-between px-5 pt-4 pb-3 flex-shrink-0">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-accent-purple/20 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-accent-purple !text-base">auto_awesome</span>
+                <div className="w-7 h-7 rounded-full bg-[#fde047]/15 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[#fde047] !text-base">auto_awesome</span>
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-secondary/50">AI Assistant</span>
               </div>
@@ -1400,7 +1400,7 @@ function SectionHeader({ label }) {
   return (
     <div className="flex items-center gap-4 mb-8">
       <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="w-1 h-3 rounded-full" style={{ background: '#800020', opacity: 0.7 }}></div>
+        <div className="w-1 h-3 rounded-full" style={{ background: '#fde047', opacity: 0.85 }}></div>
         <h3 className="text-[9px] uppercase tracking-[0.3em] text-secondary/60 font-bold whitespace-nowrap">{label}</h3>
       </div>
       <div className="h-[1px] w-full bg-white/[0.06]"></div>
