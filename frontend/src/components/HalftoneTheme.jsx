@@ -11,7 +11,9 @@ import { COBALT_BUST_THEME } from "../halftoneSamples";
 export function HalftoneBackdrop({ subtle = false }) {
   const imgStyle = {
     objectPosition: COBALT_BUST_THEME.objectPos,
-    filter: subtle ? "blur(22px) brightness(0.42) saturate(0.95)" : "none",
+    filter: subtle
+      ? "blur(22px) brightness(0.40) saturate(0.90)"
+      : "brightness(0.76) saturate(0.84)",
     transform: subtle ? "scale(1.06)" : "none",
   };
 
@@ -31,8 +33,8 @@ export function HalftoneBackdrop({ subtle = false }) {
         className="absolute inset-0 transition-all duration-500"
         style={{
           background: subtle
-            ? "rgba(5, 10, 32, 0.34)"
-            : COBALT_BUST_THEME.scrim,
+            ? "rgba(5, 10, 32, 0.38)"
+            : "linear-gradient(135deg, rgba(5,12,42,0.48) 0%, rgba(5,12,42,0.28) 55%, rgba(5,12,42,0.46) 100%)",
         }}
       />
     </div>
