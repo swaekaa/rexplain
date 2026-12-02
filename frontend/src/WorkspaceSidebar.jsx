@@ -1,13 +1,10 @@
 /**
  * WorkspaceSidebar.jsx
  * --------------------
- * Persistent workspace sidebar.
+ * Persistent workspace sidebar styled in Cobalt Bust frosted liquid glass.
  * Purely presentational — all state mutations go through callbacks.
- * Local state: expandedRepo, confirmDelete, rename editing.
  */
 import { useState, useEffect, useRef } from "react";
-
-
 
 function repoShortName(url) {
   const parts = url.replace(/\.git$/, "").split("/").filter(Boolean);
@@ -31,7 +28,7 @@ function RenameInput({ thread, onSave, onCancel }) {
     if (title && title !== thread.title) {
       onSave(thread.id, title);
     }
-    onCancel(); // Always close the edit mode
+    onCancel();
   };
 
   return (
@@ -45,7 +42,7 @@ function RenameInput({ thread, onSave, onCancel }) {
           if (e.key === "Escape") onCancel();
         }}
         onBlur={handleSave}
-        className="w-full bg-[color:var(--surface-input)] border border-[color:var(--surface-input-border)] rounded-full px-3 py-1 text-primary font-body text-[12px] font-medium focus:outline-none focus:border-[#fde047]/60 shadow-inner"
+        className="w-full bg-white/[0.07] border border-[#fde047]/50 rounded-full px-3.5 py-1.5 text-white font-body text-[12px] font-medium focus:outline-none focus:border-[#fde047] shadow-inner"
         aria-label="Rename thread"
       />
     </div>
@@ -71,17 +68,23 @@ export default function WorkspaceSidebar({
   const [renamingId, setRenamingId] = useState(null);
   const [expandedRepo, setExpandedRepo] = useState(currentRepoUrl);
 
-  // Sync expanded repo when active repo changes.
   useEffect(() => {
     setExpandedRepo(currentRepoUrl);
   }, [currentRepoUrl]);
 
   if (collapsed) {
     return (
-      <div className="flex flex-col items-center py-8 px-2 gap-4 mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-white/[0.04] backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] h-[calc(100%-5.5rem)] transition-all duration-300 z-20 border border-white/[0.06]"
-        style={{ width: 72 }}>
-        <button onClick={onToggle} className="text-secondary hover:text-primary transition-colors p-2 rounded-xl hover:bg-primary/5 active:scale-95" title="Expand workspace">
-          <span className="material-symbols-outlined text-xl">chevron_right</span>
+      <div
+        className="flex flex-col items-center py-5 px-2 gap-4 mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-gradient-to-b from-white/[0.07] to-[#060f30]/30 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] h-[calc(100%-5.5rem)] transition-all duration-300 z-20 border border-white/[0.08]"
+        style={{ width: 64 }}
+      >
+        <button
+          onClick={onToggle}
+          className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-[#fde047]/20 text-slate-300 hover:text-[#fde047] transition-all flex items-center justify-center active:scale-95 border border-white/[0.06]"
+          title="Expand workspace"
+          aria-label="Expand workspace"
+        >
+          <span className="material-symbols-outlined text-[18px]">chevron_right</span>
         </button>
       </div>
     );
@@ -89,20 +92,32 @@ export default function WorkspaceSidebar({
 
   return (
     <div
-      className="flex flex-col mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-white/[0.04] backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden transition-all duration-300 z-20 border border-white/[0.06]"
-      style={{ width: 280, minWidth: 280, height: 'calc(100% - 5.5rem)' }}
+      className="flex flex-col mx-4 mb-4 mt-[4.5rem] rounded-[2.25rem] bg-gradient-to-b from-white/[0.07] to-[#060f30]/30 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden transition-all duration-300 z-20 border border-white/[0.08]"
+      style={{ width: 280, minWidth: 280, height: "calc(100% - 5.5rem)" }}
     >
-      {/* Thin repo-switching loading bar at the very top */}
+      {/* Thin repo-switching loading bar */}
       {isRepoSwitching && (
         <div className="w-full h-[2px] bg-transparent relative overflow-hidden flex-shrink-0">
           <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[#fde047] animate-shimmer" />
         </div>
       )}
 
-      <div className="flex items-center justify-between px-6 pt-5 pb-2 flex-shrink-0">
+      {/* Clean Header */}
+      <div className="flex items-center justify-between px-5 pt-5 pb-3.5 flex-shrink-0 border-b border-white/[0.06]">
+        <div className="flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#fde047]" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-300/80 font-semibold">
+            Workspace
+          </span>
+          {repositories.length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] text-[9px] font-mono text-slate-300/70">
+              {repositories.length}
+            </span>
+          )}
+        </div>
         <button
           onClick={onToggle}
-          className="text-secondary/40 hover:text-primary transition-colors p-1.5 rounded-full hover:bg-primary/10 active:scale-95 bg-primary/5 ml-auto"
+          className="w-7 h-7 rounded-full bg-white/[0.05] hover:bg-white/[0.12] text-slate-300/70 hover:text-white transition-all flex items-center justify-center active:scale-95 border border-white/[0.06]"
           title="Collapse sidebar"
           aria-label="Collapse sidebar"
         >
@@ -111,84 +126,97 @@ export default function WorkspaceSidebar({
       </div>
 
       {/* Accordion Repository List */}
-      <div className="flex-1 overflow-y-auto scroll-hide px-3 space-y-1">
+      <div className="flex-1 overflow-y-auto scroll-hide px-3 py-3 space-y-1.5">
         {repositories.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-10 opacity-60">
-            <span className="material-symbols-outlined text-3xl mb-2 text-secondary">grid_view</span>
-            <p className="font-body text-xs text-primary font-medium">No repositories yet</p>
+          <div className="flex flex-col items-center justify-center text-center py-12 opacity-60">
+            <span className="material-symbols-outlined text-3xl mb-2 text-slate-400">grid_view</span>
+            <p className="font-body text-xs text-slate-200 font-medium">No repositories yet</p>
           </div>
         ) : (
           repositories.map((repo) => {
-            const { name } = repoShortName(repo.repo_url);
+            const { owner, name } = repoShortName(repo.repo_url);
             const isExpanded = expandedRepo === repo.repo_url;
             const isCurrent = currentRepoUrl === repo.repo_url;
             const repoThreads = threads.filter(t => t.repo_url === repo.repo_url);
 
             return (
-              <div key={repo.id} className="flex flex-col transition-all duration-300 mb-1">
+              <div key={repo.id} className="flex flex-col transition-all duration-300">
                 {/* Repository Row */}
                 <div
-                  className={`flex items-center justify-between w-full px-4 py-2 rounded-2xl transition-all ${
+                  className={`flex items-center justify-between w-full px-3.5 py-2.5 rounded-2xl transition-all border ${
                     isCurrent
-                      ? "bg-[#fde047]/12 text-[#fde047] shadow-[inset_0_2px_10px_rgba(0,0,0,0.04)]"
-                      : "text-primary/70 hover:bg-primary/[0.03] hover:text-primary"
+                      ? "bg-[#fde047]/10 border-[#fde047]/20 text-[#fde047]"
+                      : "border-transparent text-slate-200/85 hover:bg-white/[0.05] hover:text-white"
                   }`}
                 >
                   <button
                     onClick={() => setExpandedRepo(isExpanded ? null : repo.repo_url)}
-                    className="flex-1 flex items-center gap-3 outline-none text-left"
+                    className="flex-1 flex items-center gap-2.5 outline-none text-left min-w-0"
                     aria-expanded={isExpanded}
                     aria-label={`${name} repository`}
                   >
-                    <span className="material-symbols-outlined text-[18px] opacity-70">grid_view</span>
-                    <span className="font-headline font-semibold text-[13px] tracking-wide truncate pr-2">{name}</span>
-                    <span className={`material-symbols-outlined text-[16px] transition-transform duration-300 opacity-40 ml-auto ${isExpanded ? 'rotate-180' : ''}`}>
+                    <div
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        isCurrent ? "bg-[#fde047]/15 text-[#fde047]" : "bg-white/[0.05] text-slate-400"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px]">folder_code</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="block font-headline font-semibold text-[13px] tracking-tight truncate">
+                        {name}
+                      </span>
+                      {owner && (
+                        <span className="block font-mono text-[9px] text-slate-400/75 truncate">
+                          {owner}
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`material-symbols-outlined text-[16px] transition-transform duration-300 opacity-50 flex-shrink-0 ${
+                        isExpanded ? "rotate-180" : ""
+                      }`}
+                    >
                       expand_more
                     </span>
                   </button>
-                  {/* Switch Repo Button — only when not current */}
+
                   {!isCurrent && (
                     <button
                       onClick={() => onSelectRepo(repo.repo_url)}
                       title="Switch to this repository"
                       aria-label={`Switch to ${name}`}
-                      className="ml-2 w-7 h-7 rounded-full bg-primary/5 hover:bg-[#fde047]/20 hover:text-[#fde047] text-primary/40 flex items-center justify-center transition-colors shrink-0"
+                      className="ml-1.5 w-6 h-6 rounded-full bg-white/[0.06] hover:bg-[#fde047] hover:text-[#091540] text-slate-300/70 flex items-center justify-center transition-all shrink-0"
                     >
-                      <span className="material-symbols-outlined text-[14px]">play_arrow</span>
+                      <span className="material-symbols-outlined text-[13px]">play_arrow</span>
                     </button>
                   )}
                 </div>
 
-                {/* Nested Threads */}
+                {/* Nested Threads with clean continuous rail */}
                 <div
                   className="overflow-hidden transition-all duration-300 ease-in-out"
                   style={{
-                    maxHeight: isExpanded ? '1000px' : '0',
+                    maxHeight: isExpanded ? "1000px" : "0",
                     opacity: isExpanded ? 1 : 0,
                   }}
                 >
-                  <div className="relative ml-[22px] mt-1 pl-6 py-2 space-y-0.5">
-                    {/* Vertical Tree Branch */}
-                    <div className="absolute left-0 top-0 bottom-4 w-[1.5px] bg-primary/10 rounded-full" />
-
+                  <div className="relative ml-5 mt-1.5 pl-3.5 py-1 space-y-1 border-l border-white/[0.08]">
                     {loadingThreads ? (
                       <div className="flex flex-col gap-2 py-2">
                         {[1, 2].map(i => (
-                          <div key={i} className="h-5 w-24 rounded-lg bg-primary/5 animate-pulse ml-2" />
+                          <div key={i} className="h-6 w-28 rounded-full bg-white/[0.06] animate-pulse" />
                         ))}
                       </div>
                     ) : repoThreads.length === 0 ? (
-                      <p className="py-2 text-secondary/40 font-body text-[10px] font-medium italic">No threads yet.</p>
+                      <p className="py-2 px-2 text-slate-400/60 font-body text-[11px] italic">
+                        No threads yet
+                      </p>
                     ) : (
                       repoThreads.map((thread) => {
                         const isActive = currentThreadId === thread.id;
                         return (
                           <div key={thread.id} className="relative group/thread">
-                            {/* Curved Tree Connector */}
-                            <svg className="absolute left-[-22px] top-0 h-[20px] w-[20px] pointer-events-none" viewBox="0 0 20 20" preserveAspectRatio="none">
-                              <path d="M 0,0 L 0,10 Q 0,20 10,20 L 20,20" fill="none" stroke="currentColor" className="text-primary/10" strokeWidth="1.5" />
-                            </svg>
-
                             {renamingId === thread.id ? (
                               <RenameInput
                                 thread={thread}
@@ -200,16 +228,25 @@ export default function WorkspaceSidebar({
                                 onClick={() => onSelectThread(thread)}
                                 aria-label={`Thread: ${thread.title}`}
                                 aria-current={isActive ? "true" : undefined}
-                                className={`w-full text-left px-3 py-1.5 rounded-xl transition-all relative overflow-hidden flex items-center justify-between ${
+                                className={`w-full text-left px-3 py-1.5 rounded-full transition-all relative flex items-center gap-2 ${
                                   isActive
-                                    ? "text-[#fde047] font-semibold"
-                                    : "text-secondary/70 hover:text-primary hover:bg-primary/5 font-medium"
+                                    ? "bg-[#fde047]/12 text-[#fde047] font-semibold border border-[#fde047]/20"
+                                    : "text-slate-300/75 hover:text-white hover:bg-white/[0.05] font-medium border border-transparent"
                                 }`}
                               >
-                                <span className="text-[12px] truncate pr-4 relative z-10">{thread.title}</span>
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full flex-shrink-0 transition-all ${
+                                    isActive
+                                      ? "bg-[#fde047] shadow-[0_0_8px_rgba(253,224,71,0.8)]"
+                                      : "bg-white/20 group-hover/thread:bg-white/50"
+                                  }`}
+                                />
+                                <span className="text-[12px] truncate pr-10 relative z-10">
+                                  {thread.title}
+                                </span>
 
                                 {/* Hover Actions */}
-                                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover/thread:opacity-100 transition-opacity bg-gradient-to-l from-surface/80 to-transparent pl-4 pr-1 z-20">
+                                <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover/thread:opacity-100 transition-opacity bg-[#081238]/85 backdrop-blur-md rounded-full px-1 py-0.5 z-20 border border-white/[0.08]">
                                   <span
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -219,7 +256,7 @@ export default function WorkspaceSidebar({
                                     tabIndex={0}
                                     aria-label="Rename thread"
                                     onKeyDown={e => { if (e.key === "Enter") { setRenamingId(thread.id); }}}
-                                    className="material-symbols-outlined text-[14px] p-1 rounded hover:bg-primary/10 hover:text-primary text-secondary/60 transition-colors cursor-pointer"
+                                    className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-white/10 hover:text-white text-slate-300/75 transition-colors cursor-pointer"
                                   >edit</span>
                                   {confirmDelete === thread.id ? (
                                     <>
@@ -228,14 +265,14 @@ export default function WorkspaceSidebar({
                                         role="button"
                                         tabIndex={0}
                                         aria-label="Confirm delete"
-                                        className="material-symbols-outlined text-[14px] p-1 rounded hover:bg-red-500/20 text-red-400 transition-colors cursor-pointer"
+                                        className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-red-500/20 text-red-400 transition-colors cursor-pointer"
                                       >check_circle</span>
                                       <span
                                         onClick={(e) => { e.stopPropagation(); setConfirmDelete(null); }}
                                         role="button"
                                         tabIndex={0}
                                         aria-label="Cancel delete"
-                                        className="material-symbols-outlined text-[14px] p-1 rounded hover:bg-primary/10 text-secondary/60 transition-colors cursor-pointer"
+                                        className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-white/10 text-slate-300/75 transition-colors cursor-pointer"
                                       >close</span>
                                     </>
                                   ) : (
@@ -244,7 +281,7 @@ export default function WorkspaceSidebar({
                                       role="button"
                                       tabIndex={0}
                                       aria-label="Delete thread"
-                                      className="material-symbols-outlined text-[14px] p-1 rounded hover:bg-red-500/10 hover:text-red-400 text-secondary/60 transition-colors cursor-pointer"
+                                      className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-red-500/15 hover:text-red-400 text-slate-300/75 transition-colors cursor-pointer"
                                     >delete</span>
                                   )}
                                 </div>
@@ -262,14 +299,14 @@ export default function WorkspaceSidebar({
         )}
       </div>
 
-      {/* New Thread — transparent ghost button */}
-      <div className="px-4 pb-5 pt-3 flex-shrink-0 mt-auto">
+      {/* New Thread — Cobalt Bust frosted capsule */}
+      <div className="p-3.5 flex-shrink-0 mt-auto border-t border-white/[0.06]">
         <button
           onClick={onNewThread}
           aria-label="New Thread"
-          className="w-full text-secondary/70 hover:text-[#fde047] font-semibold tracking-wide text-[12px] rounded-2xl py-3 flex items-center justify-center gap-2 transition-all hover:bg-[#fde047]/10 active:scale-[0.98] border border-white/[0.06] hover:border-[#fde047]/30"
+          className="w-full text-[#fde047] hover:text-[#091540] bg-[#fde047]/10 hover:bg-[#fde047] font-headline font-bold tracking-[0.12em] uppercase text-[10px] rounded-full py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] border border-[#fde047]/25"
         >
-          <span className="material-symbols-outlined text-[16px]">add</span>
+          <span className="material-symbols-outlined text-[15px]">add</span>
           New Thread
         </button>
       </div>
