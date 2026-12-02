@@ -144,8 +144,8 @@ function CommitGraph({ commits }) {
   const axisColor = '#64748b';
 
   return (
-    <div className="h-[220px] w-full mt-2">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="h-[220px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
+      <ResponsiveContainer width="100%" height={220} minWidth={0}>
         <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
           <XAxis dataKey="date" stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} interval="preserveStartEnd" />
           <YAxis stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} allowDecimals={false} />
@@ -154,7 +154,15 @@ function CommitGraph({ commits }) {
             itemStyle={{ color: "#fde047" }}
             formatter={(val) => [val, 'Commits']}
           />
-          <Line type="monotone" dataKey="count" stroke="#fde047" strokeWidth={2} dot={{ r: 3, fill: "#fde047" }} activeDot={{ r: 5, fill: "#fef08a" }} />
+          <Line
+            type="monotone"
+            dataKey="count"
+            stroke="#fde047"
+            strokeWidth={2.5}
+            dot={{ r: 3.5, fill: "#fde047", strokeWidth: 0 }}
+            activeDot={{ r: 5.5, fill: "#fef08a" }}
+            isAnimationActive={false}
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -174,8 +182,8 @@ function FileTypesGraph({ langs }) {
   const cursorFill = 'rgba(253,224,71,0.06)';
 
   return (
-    <div className="h-[200px] w-full mt-2">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="h-[200px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
+      <ResponsiveContainer width="100%" height={200} minWidth={0}>
         <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <XAxis dataKey="ext" stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <YAxis stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
@@ -184,7 +192,7 @@ function FileTypesGraph({ langs }) {
             itemStyle={{ color: "#fde047" }}
             cursor={{ fill: cursorFill }}
           />
-          <Bar dataKey="count" fill="#fde047" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="count" fill="#fde047" radius={[6, 6, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -1115,7 +1123,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
 
             {/* File Types Graph */}
             {langs.length > 0 && (
-              <section className="mb-12 animate-reveal-up" style={{ animationDelay: '0.2s' }}>
+              <section className="mb-12">
                 <SectionHeader label="File Distribution" />
                 <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
                   <FileTypesGraph langs={langs} />
@@ -1124,7 +1132,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
             )}
 
             {/* Commit Activity Graph */}
-            <section className="mb-12 animate-reveal-up" style={{ animationDelay: '0.3s' }}>
+            <section className="mb-12">
               <SectionHeader label="Commit Activity" />
               <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
                 {commits && commits.length > 0 ? (
