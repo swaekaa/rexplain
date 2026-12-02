@@ -1100,17 +1100,27 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
       <div className="fixed top-4 left-4 md:left-6 z-50 flex items-center gap-2">
         <button
           onClick={onReset}
-          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2.5 hover:scale-[1.02] transition-all"
+          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
           title="Back to RExplain home"
         >
           <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-200">
-            New Analysis
+          <span className="font-headline font-bold text-xs tracking-tight text-white">
+            RExplain
           </span>
         </button>
       </div>
 
       <div className="fixed top-4 right-4 md:right-6 z-50 flex items-center gap-2.5">
+        <button
+          onClick={onReset}
+          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
+          title="Start a new analysis"
+        >
+          <span className="material-symbols-outlined text-[#fde047] !text-sm">add_circle</span>
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-200">
+            New Analysis
+          </span>
+        </button>
         <UserMenu />
       </div>
 
