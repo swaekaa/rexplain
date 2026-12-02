@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis } from "recharts";
@@ -64,52 +65,128 @@ function FilePreviewModal({ repoUrl, filePath, onClose }) {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setContent("");
+
     async function fetchFile() {
-      try {
-        console.log("API URL:", API_URL);
-        const res = await axios.post(`${API_URL}/files/content`, { repo_url: repoUrl, file_path: filePath });
-        console.log("Response:", res.data);
-        setContent(res.data.content);
-        setLoading(false);
-      } catch (err) {
-        console.error("API Error:", err);
-        if (err.response) {
-          console.error("Backend response:", err.response.data);
+      if (!repoUrl || !filePath) {
+        if (active) {
+          setError("Repository URL or file path is missing.");
+          setLoading(false);
         }
+        return;
+      }
+      try {
+        const res = await axios.post(`${API_URL}/files/content`, { repo_url: repoUrl, file_path: filePath });
+        if (!active) return;
+        if (res.data?.error && !res.data?.content) {
+          setError(res.data.error);
+        } else {
+          setContent(res.data?.content ?? "");
+        }
+      } catch (err) {
+        if (!active) return;
         setError(err.response?.data?.detail || "Backend not reachable. Try again.");
-        setLoading(false);
+      } finally {
+        if (active) setLoading(false);
       }
     }
     fetchFile();
-  }, [repoUrl, filePath]);
 
-  return (
-    <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-10" onClick={onClose}>
-      <div className="bg-surface-container-lowest w-full max-w-4xl max-h-full rounded-2xl overflow-hidden flex flex-col shadow-[0_20px_40px_rgba(0,0,0,0.1)] border border-outline" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center px-6 py-4 border-b border-outline bg-primary/[0.02]">
-          <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-secondary !text-lg">description</span>
-            <span className="text-primary font-body font-semibold text-sm">{filePath}</span>
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      active = false;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [repoUrl, filePath, onClose]);
+
+  const cleanRepo = (repoUrl || "").replace(/\.git$/, "").replace(/\/$/, "");
+  const cleanFile = (filePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  const githubFileUrl = cleanRepo ? `${cleanRepo}/blob/HEAD/${cleanFile}` : null;
+
+  const handleCopy = () => {
+    if (!content) return;
+    navigator.clipboard?.writeText(content).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    });
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[200] bg-[#040a24]/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col border border-white/[0.10] shadow-[0_24px_64px_rgba(2,6,23,0.75)]"
+        style={{ background: "rgba(8, 17, 52, 0.94)" }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center gap-3 px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="material-symbols-outlined text-[#fde047] !text-lg flex-shrink-0">description</span>
+            <span className="text-primary font-mono font-medium text-xs sm:text-sm truncate">{cleanFile}</span>
           </div>
-          <button onClick={onClose} className="bg-transparent border-none text-secondary hover:text-primary transition-colors cursor-pointer flex items-center">
-            <span className="material-symbols-outlined">close</span>
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {content && (
+              <button
+                onClick={handleCopy}
+                className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-primary transition-colors cursor-pointer"
+              >
+                {copied ? "Copied" : "Copy"}
+              </button>
+            )}
+            {githubFileUrl && (
+              <a
+                href={githubFileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-[#fde047] transition-colors inline-flex items-center gap-1"
+              >
+                <span>GitHub</span>
+                <span className="material-symbols-outlined !text-xs">open_in_new</span>
+              </a>
+            )}
+            <button
+              onClick={onClose}
+              aria-label="Close file preview"
+              className="w-7 h-7 rounded-lg bg-transparent hover:bg-white/[0.06] border-none text-secondary hover:text-primary transition-colors cursor-pointer flex items-center justify-center"
+            >
+              <span className="material-symbols-outlined !text-lg">close</span>
+            </button>
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-6 bg-transparent">
+        <div className="flex-1 overflow-y-auto p-5 bg-[#050d2b]/55">
           {loading ? (
-            <div className="text-secondary font-body text-sm">Loading preview...</div>
+            <div className="text-secondary/80 font-body text-sm flex items-center gap-2 py-8 justify-center">
+              <span className="w-2 h-2 rounded-full bg-[#fde047] animate-pulse" />
+              Loading {cleanFile}...
+            </div>
           ) : error ? (
-            <div className="text-red-400 font-body text-sm">⚠️ {error}</div>
+            <div className="text-red-300 font-body text-sm bg-red-500/10 border border-red-400/20 rounded-xl p-4">
+              {error}
+            </div>
+          ) : content === "" ? (
+            <div className="text-secondary/60 font-body text-sm italic py-6 text-center">
+              This file is empty.
+            </div>
           ) : (
-            <pre className="m-0 font-mono text-xs text-secondary/80 whitespace-pre-wrap break-all leading-relaxed">
+            <pre className="m-0 font-mono text-xs text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
               {content}
             </pre>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -1289,7 +1366,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
               </section>
             )}
 
-            {previewFile && <FilePreviewModal repoUrl={repoUrl} filePath={previewFile} onClose={() => setPreviewFile(null)} />}
+            {previewFile && <FilePreviewModal repoUrl={currentRepoUrl || repoUrl} filePath={previewFile} onClose={() => setPreviewFile(null)} />}
 
 
 
