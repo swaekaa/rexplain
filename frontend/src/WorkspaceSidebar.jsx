@@ -75,16 +75,55 @@ export default function WorkspaceSidebar({
   if (collapsed) {
     return (
       <div
-        className="flex flex-col items-center py-5 px-2 gap-4 mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-gradient-to-b from-white/[0.07] to-[#060f30]/30 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] h-[calc(100%-5.5rem)] transition-all duration-300 z-20 border border-white/[0.08]"
-        style={{ width: 64 }}
+        className="flex flex-col items-center py-3.5 px-2 gap-3 mx-3 mb-4 mt-[4.5rem] rounded-full bg-gradient-to-b from-white/[0.07] to-[#060f30]/30 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] h-[calc(100%-5.5rem)] transition-all duration-300 z-20 border border-white/[0.08]"
+        style={{ width: 58 }}
       >
+        {/* Expand button */}
         <button
           onClick={onToggle}
-          className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-[#fde047]/20 text-slate-300 hover:text-[#fde047] transition-all flex items-center justify-center active:scale-95 border border-white/[0.06]"
+          className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-[#fde047]/20 text-slate-200 hover:text-[#fde047] transition-all flex items-center justify-center active:scale-95 border border-white/[0.08] flex-shrink-0"
           title="Expand workspace"
           aria-label="Expand workspace"
         >
           <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+        </button>
+
+        <div className="w-5 h-[1px] bg-white/[0.08] flex-shrink-0" />
+
+        {/* Quick Repo Pills */}
+        <div className="flex-1 w-full flex flex-col items-center gap-2 overflow-y-auto scroll-hide py-1">
+          {repositories.map((repo) => {
+            const { name } = repoShortName(repo.repo_url);
+            const initials = name.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "RP";
+            const isCurrent = currentRepoUrl === repo.repo_url;
+            return (
+              <button
+                key={repo.id}
+                onClick={() => (isCurrent ? onToggle() : onSelectRepo(repo.repo_url))}
+                title={isCurrent ? `${name} (click to expand threads)` : `Switch to ${name}`}
+                aria-label={name}
+                className={`w-9 h-9 rounded-full font-mono text-[10px] font-bold tracking-wider flex items-center justify-center transition-all flex-shrink-0 border ${
+                  isCurrent
+                    ? "bg-[#fde047]/15 text-[#fde047] border-[#fde047]/40 shadow-[0_0_16px_rgba(253,224,71,0.20)]"
+                    : "bg-white/[0.04] text-slate-300/80 border-white/[0.06] hover:bg-white/[0.12] hover:text-white"
+                }`}
+              >
+                {initials}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="w-5 h-[1px] bg-white/[0.08] flex-shrink-0" />
+
+        {/* Quick New Thread */}
+        <button
+          onClick={onNewThread}
+          title="New Thread"
+          aria-label="New Thread"
+          className="w-9 h-9 rounded-full bg-[#fde047]/12 hover:bg-[#fde047] text-[#fde047] hover:text-[#091540] border border-[#fde047]/25 transition-all flex items-center justify-center active:scale-95 flex-shrink-0"
+        >
+          <span className="material-symbols-outlined text-[17px]">add</span>
         </button>
       </div>
     );

@@ -748,7 +748,7 @@ export default function InteractiveDiagram({ graphData, fallbackData, onFileClic
         </Panel>
 
         {/* Hint */}
-        <Panel position="bottom-left">
+        <Panel position="bottom-center">
           <div
             style={{
               fontSize: 9,
