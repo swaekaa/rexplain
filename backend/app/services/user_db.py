@@ -31,10 +31,15 @@ _engine = None
 _metadata = None
 _tables: dict = {}
 _available = False
+_last_error: str | None = None
 _init_lock = threading.Lock()
 
 
-from app.services.cache_db import _get_engine
+from app.services.cache_db import _get_engine, _scrub_error
+
+
+def get_last_error() -> Optional[str]:
+    return _last_error
 
 # ── Table definitions ─────────────────────────────────────────────────────────
 
@@ -116,7 +121,7 @@ def _build_tables():
 # ── Initialisation ─────────────────────────────────────────────────────────────
 
 def init_db() -> bool:
-    global _available
+    global _available, _last_error
     with _init_lock:
         if _available and _tables:
             return True
@@ -137,11 +142,13 @@ def init_db() -> bool:
                     pass
 
             _available = True
+            _last_error = None
             log.info("[user_db] tables initialised")
             return True
         except Exception as exc:
-            log.warning("[user_db] init failed — user features disabled: %s", exc)
-            print(f"[user_db] init failed: {exc}")
+            _last_error = _scrub_error(exc)
+            log.warning("[user_db] init failed — user features disabled: %s", _last_error)
+            print(f"[user_db] init failed: {_last_error}")
             _available = False
             return False
 

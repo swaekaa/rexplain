@@ -129,4 +129,5 @@ def health():
         "db_url_set": bool(os.environ.get("DATABASE_URL", "").strip()),
         "cache_db": cache_db.is_available(),
         "user_db": user_db.is_available(),
+        "db_error": user_db.get_last_error() or cache_db.get_last_error(),
     }

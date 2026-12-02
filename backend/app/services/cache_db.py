@@ -43,6 +43,16 @@ _engine = None
 _table = None          # SQLAlchemy Table object
 _metadata = None       # SQLAlchemy MetaData object
 _available = False     # set to True once DB is initialised
+_last_error: str | None = None
+
+
+def _scrub_error(exc: Exception) -> str:
+    import re
+    return re.sub(r"://[^@\s]+@", "://***@", str(exc))[:300]
+
+
+def get_last_error() -> Optional[str]:
+    return _last_error
 
 
 # ── Initialisation ────────────────────────────────────────────────────────────
@@ -131,16 +141,19 @@ def init_db() -> bool:
     Call this once at application startup (from main.py lifespan / startup
     event).  Safe to call multiple times (CREATE TABLE IF NOT EXISTS).
     """
-    global _available
+    global _available, _last_error, _engine
     try:
         engine = _get_engine()
         table = _get_table()
         _metadata.create_all(engine)          # idempotent
         _available = True
+        _last_error = None
         log.info("[cache] PostgreSQL cache initialised")
         return True
     except Exception as exc:
-        log.warning("[cache] DB init failed — caching disabled: %s", exc)
+        _last_error = _scrub_error(exc)
+        _engine = None
+        log.warning("[cache] DB init failed — caching disabled: %s", _last_error)
         _available = False
         return False
 
