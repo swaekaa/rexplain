@@ -3,7 +3,8 @@ import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import InteractiveDiagram from "./InteractiveDiagram";
-import { HALFTONE_SAMPLES } from "./halftoneSamples";
+import { HALFTONE_THEMES, DEFAULT_THEME_ID } from "./halftoneSamples";
+import { HalftoneBackdrop, HalftoneThemeSwitcher } from "./components/HalftoneTheme";
 import { CodeTypeAnimation } from "./components/ui/code-type-animation";
 import { AnimatedListItem } from "./components/magicui/AnimatedList";
 import AnimatedCircularProgressBar from "./components/magicui/AnimatedCircularProgressBar";
@@ -190,130 +191,10 @@ function FileTypesGraph({ langs }) {
   );
 }
 
-// ─── Halftone Sample Preview Switcher (temporary until final choice) ────────
-function HalftoneSamplePicker({ activeIndex, setActiveIndex }) {
-  const [expanded, setExpanded] = useState(false);
-  const current = HALFTONE_SAMPLES[activeIndex] || HALFTONE_SAMPLES[0];
-
-  const prev = () => setActiveIndex((i) => (i - 1 + HALFTONE_SAMPLES.length) % HALFTONE_SAMPLES.length);
-  const next = () => setActiveIndex((i) => (i + 1) % HALFTONE_SAMPLES.length);
-
-  return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)]">
-      {expanded && (
-        <div className="w-[340px] sm:w-[440px] max-h-[62vh] overflow-y-auto scroll-hide rounded-2xl border border-white/15 bg-zinc-950/95 backdrop-blur-xl p-3 shadow-[0_24px_64px_rgba(0,0,0,0.8)]">
-          <div className="flex items-center justify-between px-1 pb-2.5 mb-2.5 border-b border-white/10">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400">Halftone Backgrounds</p>
-              <p className="text-xs text-zinc-200 font-medium">Select a sample to preview on the landing page</p>
-            </div>
-            <button
-              onClick={() => setExpanded(false)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
-              aria-label="Close sample picker"
-            >
-              <span className="material-symbols-outlined !text-base">close</span>
-            </button>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {HALFTONE_SAMPLES.map((sample, idx) => {
-              const selected = idx === activeIndex;
-              return (
-                <button
-                  key={sample.id}
-                  onClick={() => setActiveIndex(idx)}
-                  className={`group relative rounded-xl overflow-hidden border text-left transition-all ${
-                    selected
-                      ? "border-white ring-2 ring-white/40 scale-[1.02]"
-                      : "border-white/10 hover:border-white/40 opacity-80 hover:opacity-100"
-                  }`}
-                >
-                  <div className="aspect-video w-full bg-zinc-900 overflow-hidden">
-                    <img
-                      src={sample.src}
-                      alt={sample.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                  <div className="px-2 py-1.5 bg-zinc-950/90">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-mono text-[10px] font-bold text-white">#{sample.id}</span>
-                      <span
-                        className="w-2 h-2 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: sample.accent }}
-                      />
-                    </div>
-                    <p className="text-[10px] text-zinc-400 truncate">{sample.title}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/85 backdrop-blur-xl p-1.5 pl-3 shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-2.5 text-left pr-2 hover:opacity-90 transition-opacity"
-          title="Open all 20 halftone samples"
-        >
-          <img
-            src={current.src}
-            alt={current.title}
-            className="w-8 h-5 rounded object-cover border border-white/20"
-          />
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[10px] font-bold text-white">#{current.id}</span>
-              <span className="text-[11px] font-medium text-zinc-200 max-w-[130px] truncate">{current.title}</span>
-            </div>
-            <span className="block text-[9px] text-zinc-400">{current.palette} · 20 samples</span>
-          </div>
-        </button>
-
-        <div className="flex items-center gap-1 border-l border-white/10 pl-1.5">
-          <button
-            onClick={prev}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="Previous background"
-          >
-            <span className="material-symbols-outlined !text-base">chevron_left</span>
-          </button>
-          <button
-            onClick={next}
-            className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="Next background"
-          >
-            <span className="material-symbols-outlined !text-base">chevron_right</span>
-          </button>
-          <button
-            onClick={() => setExpanded((v) => !v)}
-            className="px-2.5 h-7 rounded-full bg-white text-zinc-950 font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-zinc-200 transition-colors"
-          >
-            {expanded ? "Hide" : "All 20"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Landing Page ──────────────────────────────────────────────────────────
-function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps }) {
-  const [sampleIndex, setSampleIndex] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const q = parseInt(params.get("sample"), 10);
-      if (!isNaN(q) && q >= 1 && q <= HALFTONE_SAMPLES.length) return q - 1;
-    } catch (_) {}
-    return 6; // Default preview: #07 Athena Helmeted Profile
-  });
-
-  const activeSample = HALFTONE_SAMPLES[sampleIndex] || HALFTONE_SAMPLES[0];
-  const isLightInk = activeSample.ink === "dark";
-  const layout = activeSample.layout || "left";
+function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps, activeTheme, onSelectTheme, backdropRef }) {
+  const isLightInk = activeTheme.ink === "dark";
+  const layout = activeTheme.layout || "left";
   const handleKey = (e) => { if (e.key === "Enter") onAnalyze(); };
 
   const quickRepos = ["facebook/react", "tiangolo/fastapi", "vercel/next.js"];
@@ -345,24 +226,14 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
   const subInkClass = isLightInk ? "text-zinc-700" : "text-zinc-200/85";
 
   return (
-    <div className="min-h-[100dvh] font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden">
-      {/* Fixed Full-Bleed Halftone Canvas — runs behind all floating frosted glass sections */}
-      <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none">
-        <img
-          key={activeSample.id}
-          src={activeSample.src}
-          alt=""
-          style={{ objectPosition: activeSample.objectPos || "center center" }}
-          className="w-full h-full object-cover transition-all duration-500"
+    <div className="min-h-[100dvh] font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden z-10">
+      {/* Floating Theme Switcher & Sign-in Capsules (No Top Banner) */}
+      <div className="fixed top-5 right-5 md:right-8 z-40 flex items-center gap-2.5">
+        <HalftoneThemeSwitcher
+          activeTheme={activeTheme}
+          onSelectTheme={onSelectTheme}
+          backdropRef={backdropRef}
         />
-        <div
-          className="absolute inset-0 transition-all duration-500"
-          style={{ background: activeSample.scrim }}
-        />
-      </div>
-
-      {/* Floating Sign-in Capsule (No Top Banner) */}
-      <div className="fixed top-5 right-5 md:right-8 z-40">
         <UserMenu />
       </div>
 
@@ -379,7 +250,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               <img src="/logo.png" alt="RExplain" className="h-4 w-4 rounded-full object-contain" />
               <span
                 className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: activeSample.accent }}
+                style={{ backgroundColor: activeTheme.accent }}
               />
               <span className="font-mono text-[10px] uppercase tracking-[0.22em]">
                 Architectural Codebase Intelligence
@@ -418,7 +289,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               and{" "}
               <span
                 className="font-serif-editorial italic font-normal text-[1.15em]"
-                style={{ color: activeSample.accent }}
+                style={{ color: activeTheme.accent }}
               >
                 intent.
               </span>
@@ -460,8 +331,8 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                 <button
                   className="w-full sm:w-auto sm:ml-3 px-7 py-3 rounded-full font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-90 flex-shrink-0 shadow-lg"
                   style={{
-                    backgroundColor: activeSample.ctaBg,
-                    color: activeSample.ctaText,
+                    backgroundColor: activeTheme.ctaBg,
+                    color: activeTheme.ctaText,
                   }}
                   onClick={() => onAnalyze()}
                   disabled={loading || !repoUrl.trim()}
@@ -717,17 +588,12 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
           </div>
         </div>
       </footer>
-
-      {/* Temporary Sample Switcher for selecting 1 of the 20 halftone backgrounds */}
-      {!window.location.search.includes("preview=1") && (
-        <HalftoneSamplePicker activeIndex={sampleIndex} setActiveIndex={setSampleIndex} />
-      )}
     </div>
   );
 }
 
 // ─── Loading State ──────────────────────────────────────────────────────────
-function LoadingState({ repoUrl }) {
+function LoadingState({ repoUrl, activeTheme, onSelectTheme, backdropRef }) {
   const [waking, setWaking] = useState(false);
 
   useEffect(() => {
@@ -738,7 +604,7 @@ function LoadingState({ repoUrl }) {
 
   const repoName = repoUrl ? repoUrl.split("/").slice(-2).join("/") : "repository";
   return (
-    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-[#09090b]">
+    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-transparent relative z-10">
       <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
         <div className="flex items-center gap-4 md:gap-8">
           <div className="flex items-center">
@@ -748,7 +614,12 @@ function LoadingState({ repoUrl }) {
             <a className="text-primary border-b-2 border-primary pb-1" href="#/">Analysis</a>
           </nav>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <HalftoneThemeSwitcher
+            activeTheme={activeTheme}
+            onSelectTheme={onSelectTheme}
+            backdropRef={backdropRef}
+          />
           <UserMenu />
         </div>
       </header>
@@ -1177,7 +1048,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
 // ─── Analysis View — Split Screen ───────────────────────────────────────────
 
-function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl }) {
+function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl, activeTheme, onSelectTheme, backdropRef }) {
   const { isAuthenticated } = useAuth();
   const {
     repositories, threads, currentThreadId, loadingThreads,
@@ -1242,7 +1113,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
   useEffect(() => { if (!isMobile) setChatOpen(false); }, [isMobile]);
 
   return (
-    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-[#09090b]">
+    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-transparent relative z-10">
       <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
         <div className="flex items-center gap-4 md:gap-8">
           <div className="flex items-center">
@@ -1252,8 +1123,13 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
             <a className="text-primary border-b-2 border-primary pb-1" href="#/">Analysis</a>
           </nav>
         </div>
-        <div className="flex items-center gap-3 md:gap-4">
+        <div className="flex items-center gap-2.5 md:gap-3">
           <button onClick={onReset} className="px-4 md:px-5 py-2 text-[10px] md:text-xs font-bold uppercase tracking-widest hover:text-white transition-colors duration-200 text-zinc-300 border border-outline md:border-none rounded-lg md:rounded-none bg-primary/5 md:bg-transparent active:scale-95">New Analysis</button>
+          <HalftoneThemeSwitcher
+            activeTheme={activeTheme}
+            onSelectTheme={onSelectTheme}
+            backdropRef={backdropRef}
+          />
           <UserMenu />
         </div>
       </header>
@@ -1655,6 +1531,28 @@ export default function App() {
     })();
   }, []);
 
+  const [themeId, setThemeId] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("theme") || params.get("sample");
+      if (q && HALFTONE_THEMES.some((t) => t.id === q.padStart(2, "0"))) {
+        return q.padStart(2, "0");
+      }
+      const stored = localStorage.getItem("rexplain_theme");
+      if (stored && HALFTONE_THEMES.some((t) => t.id === stored)) return stored;
+    } catch (_) {}
+    return DEFAULT_THEME_ID;
+  });
+
+  const activeTheme = HALFTONE_THEMES.find((t) => t.id === themeId) || HALFTONE_THEMES[0];
+  const backdropRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("rexplain_theme", themeId);
+    } catch (_) {}
+  }, [themeId]);
+
   const [repoUrl, setRepoUrl] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -1758,12 +1656,42 @@ export default function App() {
 
   return (
     <>
+      <HalftoneBackdrop
+        ref={backdropRef}
+        activeTheme={activeTheme}
+        subtle={Boolean(loading || result)}
+      />
       {loading ? (
-        <LoadingState repoUrl={repoUrl} />
+        <LoadingState
+          repoUrl={repoUrl}
+          activeTheme={activeTheme}
+          onSelectTheme={setThemeId}
+          backdropRef={backdropRef}
+        />
       ) : result ? (
-        <AnalysisView result={result} repoUrl={repoUrl} onReset={reset} workspaceProps={enhancedWorkspace} analyze={analyze} setRepoUrl={setRepoUrl} />
+        <AnalysisView
+          result={result}
+          repoUrl={repoUrl}
+          onReset={reset}
+          workspaceProps={enhancedWorkspace}
+          analyze={analyze}
+          setRepoUrl={setRepoUrl}
+          activeTheme={activeTheme}
+          onSelectTheme={setThemeId}
+          backdropRef={backdropRef}
+        />
       ) : (
-        <LandingPage repoUrl={repoUrl} setRepoUrl={setRepoUrl} onAnalyze={analyze} loading={loading} error={error} workspaceProps={enhancedWorkspace} />
+        <LandingPage
+          repoUrl={repoUrl}
+          setRepoUrl={setRepoUrl}
+          onAnalyze={analyze}
+          loading={loading}
+          error={error}
+          workspaceProps={enhancedWorkspace}
+          activeTheme={activeTheme}
+          onSelectTheme={setThemeId}
+          backdropRef={backdropRef}
+        />
       )}
     </>
   );
