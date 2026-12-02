@@ -1,16 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import InteractiveDiagram from "./InteractiveDiagram";
-import VantaBackground from "./VantaBackground";
-import ThemeToggle from "./components/ThemeToggle";
-import Highlighter from "./components/magicui/Highlighter";
+import { COBALT_BUST_THEME } from "./halftoneSamples";
+import { HalftoneBackdrop } from "./components/HalftoneTheme";
 import { CodeTypeAnimation } from "./components/ui/code-type-animation";
 import { AnimatedListItem } from "./components/magicui/AnimatedList";
 import AnimatedCircularProgressBar from "./components/magicui/AnimatedCircularProgressBar";
 import ProgressiveBlur from "./components/magicui/ProgressiveBlur";
-import ThemeTransitionOverlay from "./components/ThemeTransitionOverlay";
 import UserMenu from "./UserMenu";
 import WorkspaceSidebar from "./WorkspaceSidebar";
 import { useAuth } from "./AuthContext";
@@ -66,57 +65,133 @@ function FilePreviewModal({ repoUrl, filePath, onClose }) {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setContent("");
+
     async function fetchFile() {
-      try {
-        console.log("API URL:", API_URL);
-        const res = await axios.post(`${API_URL}/files/content`, { repo_url: repoUrl, file_path: filePath });
-        console.log("Response:", res.data);
-        setContent(res.data.content);
-        setLoading(false);
-      } catch (err) {
-        console.error("API Error:", err);
-        if (err.response) {
-          console.error("Backend response:", err.response.data);
+      if (!repoUrl || !filePath) {
+        if (active) {
+          setError("Repository URL or file path is missing.");
+          setLoading(false);
         }
+        return;
+      }
+      try {
+        const res = await axios.post(`${API_URL}/files/content`, { repo_url: repoUrl, file_path: filePath });
+        if (!active) return;
+        if (res.data?.error && !res.data?.content) {
+          setError(res.data.error);
+        } else {
+          setContent(res.data?.content ?? "");
+        }
+      } catch (err) {
+        if (!active) return;
         setError(err.response?.data?.detail || "Backend not reachable. Try again.");
-        setLoading(false);
+      } finally {
+        if (active) setLoading(false);
       }
     }
     fetchFile();
-  }, [repoUrl, filePath]);
 
-  return (
-    <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-10" onClick={onClose}>
-      <div className="bg-surface-container-lowest w-full max-w-4xl max-h-full rounded-2xl overflow-hidden flex flex-col shadow-[0_20px_40px_rgba(0,0,0,0.1)] border border-outline" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center px-6 py-4 border-b border-outline bg-primary/[0.02]">
-          <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-secondary !text-lg">description</span>
-            <span className="text-primary font-body font-semibold text-sm">{filePath}</span>
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      active = false;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [repoUrl, filePath, onClose]);
+
+  const cleanRepo = (repoUrl || "").replace(/\.git$/, "").replace(/\/$/, "");
+  const cleanFile = (filePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  const githubFileUrl = cleanRepo ? `${cleanRepo}/blob/HEAD/${cleanFile}` : null;
+
+  const handleCopy = () => {
+    if (!content) return;
+    navigator.clipboard?.writeText(content).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    });
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[200] bg-[#040a24]/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col border border-white/[0.10] shadow-[0_24px_64px_rgba(2,6,23,0.75)]"
+        style={{ background: "rgba(8, 17, 52, 0.94)" }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center gap-3 px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="material-symbols-outlined text-[#fde047] !text-lg flex-shrink-0">description</span>
+            <span className="text-primary font-mono font-medium text-xs sm:text-sm truncate">{cleanFile}</span>
           </div>
-          <button onClick={onClose} className="bg-transparent border-none text-secondary hover:text-primary transition-colors cursor-pointer flex items-center">
-            <span className="material-symbols-outlined">close</span>
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {content && (
+              <button
+                onClick={handleCopy}
+                className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-primary transition-colors cursor-pointer"
+              >
+                {copied ? "Copied" : "Copy"}
+              </button>
+            )}
+            {githubFileUrl && (
+              <a
+                href={githubFileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-[#fde047] transition-colors inline-flex items-center gap-1"
+              >
+                <span>GitHub</span>
+                <span className="material-symbols-outlined !text-xs">open_in_new</span>
+              </a>
+            )}
+            <button
+              onClick={onClose}
+              aria-label="Close file preview"
+              className="w-7 h-7 rounded-lg bg-transparent hover:bg-white/[0.06] border-none text-secondary hover:text-primary transition-colors cursor-pointer flex items-center justify-center"
+            >
+              <span className="material-symbols-outlined !text-lg">close</span>
+            </button>
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-6 bg-transparent">
+        <div className="flex-1 overflow-y-auto p-5 bg-[#050d2b]/55">
           {loading ? (
-            <div className="text-secondary font-body text-sm">Loading preview...</div>
+            <div className="text-secondary/80 font-body text-sm flex items-center gap-2 py-8 justify-center">
+              <span className="w-2 h-2 rounded-full bg-[#fde047] animate-pulse" />
+              Loading {cleanFile}...
+            </div>
           ) : error ? (
-            <div className="text-red-400 font-body text-sm">⚠️ {error}</div>
+            <div className="text-red-300 font-body text-sm bg-red-500/10 border border-red-400/20 rounded-xl p-4">
+              {error}
+            </div>
+          ) : content === "" ? (
+            <div className="text-secondary/60 font-body text-sm italic py-6 text-center">
+              This file is empty.
+            </div>
           ) : (
-            <pre className="m-0 font-mono text-xs text-secondary/80 whitespace-pre-wrap break-all leading-relaxed">
+            <pre className="m-0 font-mono text-xs text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
               {content}
             </pre>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
 // ─── Commit Graph ────────────────────────────────────────────────────────────
-function CommitGraph({ commits, theme }) {
+function CommitGraph({ commits }) {
   if (!commits || commits.length === 0) return null;
 
   // Use only the latest 30 commits (most recent activity)
@@ -140,24 +215,31 @@ function CommitGraph({ commits, theme }) {
 
   if (data.length === 0) return null;
 
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const tooltipBg = isDark ? '#1e1e2e' : '#ffffff';
-  const tooltipBorder = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-  const tooltipText = isDark ? '#f0f0f5' : '#111827';
-  const axisColor = isDark ? '#374151' : '#d1d5db';
+  const tooltipBg = '#081238';
+  const tooltipBorder = 'rgba(255,255,255,0.10)';
+  const tooltipText = '#f8fafc';
+  const axisColor = '#64748b';
 
   return (
-    <div className="h-[220px] w-full mt-2">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="h-[220px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
+      <ResponsiveContainer width="100%" height={220} minWidth={0}>
         <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
           <XAxis dataKey="date" stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} interval="preserveStartEnd" />
           <YAxis stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} allowDecimals={false} />
           <Tooltip
-            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}
-            itemStyle={{ color: "#a855f7" }}
+            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.35)' }}
+            itemStyle={{ color: "#fde047" }}
             formatter={(val) => [val, 'Commits']}
           />
-          <Line type="monotone" dataKey="count" stroke="#a855f7" strokeWidth={2.5} dot={{ r: 3, fill: "#a855f7" }} activeDot={{ r: 5, fill: "#a855f7" }} />
+          <Line
+            type="monotone"
+            dataKey="count"
+            stroke="#fde047"
+            strokeWidth={2.5}
+            dot={{ r: 3.5, fill: "#fde047", strokeWidth: 0 }}
+            activeDot={{ r: 5.5, fill: "#fef08a" }}
+            isAnimationActive={false}
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -165,30 +247,29 @@ function CommitGraph({ commits, theme }) {
 }
 
 // ─── File Types Graph ────────────────────────────────────────────────────────
-function FileTypesGraph({ langs, theme }) {
+function FileTypesGraph({ langs }) {
   if (!langs || langs.length === 0) return null;
 
   const data = langs.map(([ext, count]) => ({ ext, count }));
 
-  const isDark = theme === 'dark';
-  const tooltipBg = isDark ? '#1e1e2e' : '#ffffff';
-  const tooltipBorder = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
-  const tooltipText = isDark ? '#f0f0f5' : '#111827';
-  const axisColor = isDark ? '#4b5563' : '#a3a3a3';
-  const cursorFill = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+  const tooltipBg = '#081238';
+  const tooltipBorder = 'rgba(255,255,255,0.10)';
+  const tooltipText = '#f8fafc';
+  const axisColor = '#64748b';
+  const cursorFill = 'rgba(253,224,71,0.06)';
 
   return (
-    <div className="h-[200px] w-full mt-2">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="h-[200px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
+      <ResponsiveContainer width="100%" height={200} minWidth={0}>
         <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <XAxis dataKey="ext" stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <YAxis stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <Tooltip
             contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, color: tooltipText, fontSize: 12 }}
-            itemStyle={{ color: "#a855f7" }}
+            itemStyle={{ color: "#fde047" }}
             cursor={{ fill: cursorFill }}
           />
-          <Bar dataKey="count" fill="#a855f7" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="count" fill="#fde047" radius={[6, 6, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -196,250 +277,292 @@ function FileTypesGraph({ langs, theme }) {
 }
 
 // ─── Landing Page ──────────────────────────────────────────────────────────
-function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, theme, toggleTheme, healthStatus, overlayRef, workspaceProps }) {
+function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps }) {
+  const activeTheme = COBALT_BUST_THEME;
   const handleKey = (e) => { if (e.key === "Enter") onAnalyze(); };
+
+  const glassSectionClass = "liquid-capsule text-white";
+  const subInkClass = "text-zinc-200/85";
+
   return (
-    <div className="text-on-background font-body selection:bg-accent-purple/20 selection:text-primary antialiased min-h-[100dvh] relative" style={{ background: 'transparent' }}>
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-4 md:py-6 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="flex items-center gap-4 md:gap-12">
-          <div className="flex items-center">
-            <img src="/logo.png" alt="RExplain" className="h-8 md:h-10 object-contain" />
-          </div>
-          <nav className="hidden md:flex items-center gap-8 font-['Manrope'] text-sm tracking-tight font-semibold text-secondary">
-          </nav>
-        </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} />
-          <UserMenu />
-        </div>
-      </header>
+    <div className="min-h-[100dvh] font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden z-10">
+      {/* Floating Sign-in Capsule (No Top Banner) */}
+      <div className="fixed top-5 right-5 md:right-8 z-40 flex items-center gap-2.5">
+        <UserMenu />
+      </div>
 
-      <main className="pt-32 md:pt-40 flex flex-col items-center justify-center px-4 md:px-6 relative z-10 overflow-hidden">
-        <div className="w-full max-w-5xl text-center mb-12 md:mb-16 relative z-10 flex flex-col items-center">
-          <div className="mb-8 inline-flex items-center gap-2 px-3 py-1">
-          </div>
+      {/* Hero Section (Left-aligned around Cobalt Bust) */}
+      <section className="relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 items-center justify-start py-16 md:py-20">
+        <div className="w-full max-w-7xl mx-auto relative flex">
+          <div className="flex flex-col w-full max-w-[640px] text-left items-start">
+            <CodeTypeAnimation
+              as="h1"
+              text="RExplain"
+              className="mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.55)]"
+              style={{
+                fontSize: "clamp(3.75rem, 9.5vw, 7.25rem)",
+              }}
+            />
 
-          <CodeTypeAnimation
-            as="h1"
-            text="RExplain"
-            className="mb-4 md:mb-6 leading-[0.95] tracking-tighter cursor-default font-normal text-primary drop-shadow-md"
-            style={{
-              fontSize: "clamp(4.5rem, 14vw, 10rem)",
-            }}
-          />
-
-          <p className="font-headline font-extrabold text-primary mb-6 md:mb-8 leading-[1.05] tracking-tight animate-reveal-up" style={{ fontSize: "clamp(2rem, 5vw, 3.5rem)", animationDelay: '0.2s' }}>
-            Unfold the complexity of any GitHub repository<br />with{" "}
-            <Highlighter color="rgba(168,85,247,0.2)" delay={1600}>
-              <span className="italic font-light text-primary">clarity{" "}</span>
-            </Highlighter>
-            and{" "}
-            <Highlighter color="rgba(128,0,32,0.2)" delay={1900}>
-              <span style={{ color: 'var(--accent-burgundy)' }}>intent.</span>
-            </Highlighter>
-          </p>
-
-
-        </div>
-
-        <div className="w-full max-w-3xl relative group mb-16 md:mb-32 animate-reveal-up z-10" style={{ animationDelay: '0.4s' }}>
-          <div className="search-input-container hero-search-box relative flex flex-col md:flex-row items-center backdrop-blur-md rounded-[28px] md:rounded-2xl p-2 md:pl-8 gap-2 md:gap-0 z-10 transition-all duration-300">
-            
-            <div className="flex w-full items-center pl-4 md:pl-0">
-              <span className="font-body text-base md:text-lg whitespace-nowrap hidden sm:inline" style={{ color: 'var(--text-tertiary)' }}>github.com/</span>
-              <input
-                className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-body text-base md:text-lg py-4 pl-1"
-                style={{ color: 'var(--text-primary)' }}
-                placeholder="username/repo_name"
-                type="text"
-                value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
-                onChange={e => {
-                  let val = e.target.value;
-                  val = val.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
-                  setRepoUrl(val);
-                }}
-                onKeyDown={handleKey}
-                disabled={loading}
-              />
-            </div>
-            <button
-              className="w-full md:w-auto md:ml-4 text-white px-8 py-3.5 rounded-[20px] md:rounded-xl font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:opacity-90 hover:scale-[1.02] transition-all flex items-center justify-center gap-2 disabled:opacity-50 drop-shadow-md"
-              style={{ background: 'linear-gradient(135deg, #a855f7 0%, #800020 100%)' }}
-              onClick={() => onAnalyze()}
-              disabled={loading || !repoUrl.trim()}
+            <p
+              className="font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up text-zinc-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
+              style={{ fontSize: "clamp(1.35rem, 2.8vw, 2.25rem)", animationDelay: "0.14s" }}
             >
-              <span>Explain</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </button>
-          </div>
-          {error && (
-            <div className="mt-6 p-4 rounded-xl text-red-500 text-sm font-body border border-red-500/20 bg-red-500/5 text-center">
-              ⚠️ {error}
-            </div>
-          )}
+              Unfold any GitHub repository with{" "}
+              <span className="font-serif-editorial italic font-normal text-[1.15em] underline underline-offset-8 text-white decoration-white/35">
+                clarity
+              </span>{" "}
+              and{" "}
+              <span
+                className="font-serif-editorial italic font-normal text-[1.15em]"
+                style={{ color: activeTheme.accent }}
+              >
+                intent.
+              </span>
+            </p>
 
-          {workspaceProps?.repositories?.length > 0 && (
-            <div className="mt-8 flex flex-col items-center animate-reveal-up w-full" style={{ animationDelay: '0.5s' }}>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-secondary/60 font-bold mb-4">Recent Repositories</span>
-              <div className="flex flex-wrap justify-center gap-3 max-w-2xl">
-                {workspaceProps.repositories.slice(0, 6).map(repo => {
-                  const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
-                  const name = parts[parts.length - 1] || repo.repo_url;
-                  return (
-                    <button
-                      key={repo.id}
-                      onClick={() => {
-                        setRepoUrl(repo.repo_url);
-                        onAnalyze(repo.repo_url);
-                      }}
-                      className="px-4 py-2 rounded-2xl bg-surface/80 border border-outline/50 hover:border-primary/30 hover:bg-surface text-primary/80 hover:text-primary transition-all text-xs font-semibold flex items-center gap-2 shadow-sm"
-                    >
-                      <span className="material-symbols-outlined text-[14px] opacity-70">history</span>
-                      {name}
-                    </button>
-                  );
-                })}
+            {/* Frosted Liquid-Glass Capsule Search Bar (no transform ancestor so backdrop-filter frosts cleanly) */}
+            <div className="w-full max-w-xl relative">
+              <div className="relative flex flex-col sm:flex-row items-center rounded-3xl sm:rounded-full p-2 sm:pl-6 gap-2 sm:gap-0 liquid-capsule">
+                <div className="flex w-full items-center pl-2 sm:pl-0">
+                  <span className="font-mono text-xs md:text-sm whitespace-nowrap hidden sm:inline text-zinc-200/75">
+                    github.com/
+                  </span>
+                  <input
+                    className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3 pl-1 text-white placeholder:text-zinc-200/60"
+                    placeholder="username/repository"
+                    type="text"
+                    value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
+                    onChange={e => {
+                      let val = e.target.value;
+                      val = val.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
+                      setRepoUrl(val);
+                    }}
+                    onKeyDown={handleKey}
+                    disabled={loading}
+                  />
+                </div>
+                <button
+                  className="w-full sm:w-auto sm:ml-3 px-7 py-3 rounded-full font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:opacity-95 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-90 flex-shrink-0 shadow-lg"
+                  style={{
+                    backgroundColor: activeTheme.ctaBg,
+                    color: activeTheme.ctaText,
+                  }}
+                  onClick={() => onAnalyze()}
+                  disabled={loading || !repoUrl.trim()}
+                >
+                  <span>Explain</span>
+                  <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
               </div>
-            </div>
-          )}
 
-        </div>
+              {error && (
+                <div className="mt-4 p-3.5 rounded-full text-red-100 text-sm font-body liquid-capsule border-red-400/40 text-center">
+                  ⚠️ {error}
+                </div>
+              )}
 
-        {/* Feature Grid */}
-        <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10 px-4 mb-20 md:mb-32">
-          <AnimatedListItem delay={0}>
-            <div className="liquid-glass p-6 md:p-8 rounded-[2rem] flex flex-col justify-between h-auto md:h-80 group gap-6 md:gap-0 relative overflow-hidden transition-all duration-300">
-              <div className="flex justify-between items-start z-10">
-                <div>
-                  <span className="text-[9px] uppercase tracking-[0.3em] font-bold mb-2 block" style={{ color: 'var(--accent-burgundy)' }}>System Intelligence</span>
-                  <h3 className="font-headline text-2xl md:text-3xl font-bold text-primary leading-tight">Instant Architecture<br />Mapping</h3>
+              {workspaceProps?.repositories?.length > 0 && (
+                <div className="mt-6 flex flex-col w-full justify-start">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 text-zinc-200">
+                    Recent Repositories
+                  </span>
+                  <div className="flex flex-wrap gap-2 justify-start">
+                    {workspaceProps.repositories.slice(0, 6).map(repo => {
+                      const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
+                      const name = parts[parts.length - 1] || repo.repo_url;
+                      return (
+                        <button
+                          key={repo.id}
+                          onClick={() => {
+                            setRepoUrl(repo.repo_url);
+                            onAnalyze(repo.repo_url);
+                          }}
+                          className="px-3.5 py-1.5 rounded-full transition-all text-xs font-medium flex items-center gap-1.5 liquid-capsule text-zinc-100"
+                        >
+                          <span className="material-symbols-outlined text-[14px] opacity-75">history</span>
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light z-10 max-w-[85%] mt-4 md:mt-0">Visualize the skeleton of your project. We parse every connection, dependency, and flow to generate a living map of your codebase.</p>
-            </div>
-          </AnimatedListItem>
-
-          <AnimatedListItem delay={100}>
-            <div className="liquid-glass p-6 md:p-8 rounded-[2rem] flex flex-col justify-between h-auto md:h-80 group gap-6 md:gap-0 relative overflow-hidden transition-all duration-300">
-              <div className="flex justify-between items-start z-10">
-                <div>
-                  <span className="text-[9px] uppercase tracking-[0.3em] text-accent-purple font-bold mb-2 block">Cognitive Parsing</span>
-                  <h3 className="font-headline text-2xl md:text-3xl font-bold text-primary leading-tight">Deep Semantics</h3>
-                </div>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light z-10 max-w-[85%] mt-4 md:mt-0">Beyond syntax. RExplain understands the developer's intent, surfacing the "why" behind the logic patterns and structural choices.</p>
-            </div>
-          </AnimatedListItem>
-
-          <AnimatedListItem delay={200}>
-            <div className="liquid-glass p-6 md:p-8 rounded-[2rem] flex flex-col justify-between h-auto md:h-80 group gap-6 md:gap-0 relative overflow-hidden transition-all duration-300">
-              <div className="flex justify-between items-start z-10">
-                <div>
-                  <span className="text-[9px] uppercase tracking-[0.3em] font-bold mb-2 block" style={{ color: 'var(--text-tertiary)' }}>Zero Config</span>
-                  <h3 className="font-headline text-2xl md:text-3xl font-bold text-primary leading-tight">Instant Access</h3>
-                </div>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light z-10 max-w-[85%] mt-4 md:mt-0">Paste a URL and explore. No installation, no complex setup required. Just immediate architectural insight.</p>
-            </div>
-          </AnimatedListItem>
-        </div>
-
-        {/* Fun Use Cases Section */}
-        <div className="w-full max-w-6xl mt-12 md:mt-20 mb-20 md:mb-32 relative z-10 px-4 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-          <div className="text-center mb-16 relative z-10">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] mb-4 block" style={{ color: '#800020' }}>Why RExplain</span>
-            <h2 className="font-headline text-3xl md:text-5xl font-extrabold text-primary mb-6">Built for every dev workflow</h2>
-            <p className="text-secondary/80 font-body text-base md:text-lg">One URL. Instant architectural clarity no setup, no noise.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Bluff */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(168,85,247,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.6s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-accent-purple/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-accent-purple">psychology_alt</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The "I Totally Read the Codebase" Bluff</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Drop a 50k-line repo into RExplain and instantly act like you've studied it for weeks. Become the 10x engineer on day one.</p>
-            </div>
-            {/* Spaghetti */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(128,0,32,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.7s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'linear-gradient(135deg, rgba(128,0,32,0.04), rgba(128,0,32,0.08))' }}></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(128,0,32,0.1)' }}>
-                  <span className="material-symbols-outlined" style={{ color: '#800020' }}>route</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The Spaghetti Code Autopsy</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Untangle that open-source project where 40 files import each other. RExplain is your X-Ray machine for pasta code.</p>
-            </div>
-            {/* Roast */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(239,68,68,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.8s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-red-500">local_fire_department</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">"Roast My Architecture"</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Paste your friend's repo and instantly ask the AI to find their most questionable architectural decisions. Absolute chaos ensues.</p>
-            </div>
-            {/* Vibe Coded */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(74,222,128,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.9s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-green-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-green-400/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-green-400">quiz</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The "Vibe Coded" Interview Panic</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">You just vibe-coded an entire project with AI, and now the interviewer is grilling you on it. Paste it in and let RExplain save your career.</p>
-            </div>
-            {/* Hackathon */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(250,204,21,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '1.0s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 to-yellow-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-yellow-400/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-yellow-400">local_pizza</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The 3 AM Hackathon Savior</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">When nobody has the brain cells left to read a library's source code at 3 AM. Throw it in and beg the AI to explain the WebSockets.</p>
-            </div>
-            {/* Tourism */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(96,165,250,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '1.1s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-blue-400/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-blue-400">flight_takeoff</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">Architectural Tourism</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Take a VIP helicopter tour over React or FastAPI's architecture without actually reading 100,000 lines of code.</p>
+              )}
             </div>
           </div>
         </div>
+      </section>
 
-      </main>
+      {/* Floating Capsule Capabilities Section */}
+      <section id="capabilities" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-12 relative z-10">
+        <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 pb-6 border-b border-white/10">
+            <div>
+              <span className="inline-block px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.25em] mb-3 bg-white/10 text-zinc-200">
+                01 / Capabilities
+              </span>
+              <h2 className="font-headline text-3xl md:text-4xl font-bold tracking-tight">
+                From raw tree to living architecture
+              </h2>
+            </div>
+            <p className={`text-sm max-w-sm font-light ${subInkClass}`}>
+              Static scanning, framework detection, interactive tier diagrams, and grounded codebase Q&A.
+            </p>
+          </div>
 
-      <footer className="relative z-10 backdrop-blur-sm border-t" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 py-12 px-8">
-          <div className="flex items-center gap-6">
-            <span className="text-lg font-extrabold tracking-tighter font-headline text-primary">RExplain</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <AnimatedListItem delay={0}>
+              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
+                    System Intelligence
+                  </span>
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                    account_tree
+                  </span>
+                </div>
+                <div className="mt-6 md:mt-0">
+                  <h3 className="font-headline text-2xl font-bold leading-tight mb-2.5">
+                    Instant Architecture Mapping
+                  </h3>
+                  <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                    Visualize the skeleton of your project. We parse modules, API routes, and dependencies into an interactive map.
+                  </p>
+                </div>
+              </div>
+            </AnimatedListItem>
+
+            <AnimatedListItem delay={90}>
+              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
+                    Cognitive Parsing
+                  </span>
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                    neurology
+                  </span>
+                </div>
+                <div className="mt-6 md:mt-0">
+                  <h3 className="font-headline text-2xl font-bold leading-tight mb-2.5">
+                    Deep Semantics
+                  </h3>
+                  <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                    Beyond syntax. RExplain surfaces the engineering intent behind folder structures, entry points, and data flow.
+                  </p>
+                </div>
+              </div>
+            </AnimatedListItem>
+
+            <AnimatedListItem delay={180}>
+              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
+                    Zero Config
+                  </span>
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                    bolt
+                  </span>
+                </div>
+                <div className="mt-6 md:mt-0">
+                  <h3 className="font-headline text-2xl font-bold leading-tight mb-2.5">
+                    Instant Access
+                  </h3>
+                  <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                    Paste any public GitHub URL and explore immediately. No local clone, no CLI setup, no indexing wait.
+                  </p>
+                </div>
+              </div>
+            </AnimatedListItem>
+          </div>
+        </div>
+      </section>
+
+      {/* Floating Capsule Workflows Section */}
+      <section id="workflows" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-16 relative z-10">
+        <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
+          <div className="text-center mb-10">
+            <span className="inline-block px-3.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.26em] mb-3 bg-white/10 text-zinc-200">
+              02 / Workflows
+            </span>
+            <h2 className="font-headline text-3xl md:text-5xl font-extrabold tracking-tight mb-3">
+              Built for every dev workflow
+            </h2>
+            <p className={`font-body text-base md:text-lg max-w-xl mx-auto font-light ${subInkClass}`}>
+              One URL. Instant architectural clarity — no setup, no noise.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              {
+                icon: "psychology_alt",
+                title: 'The "I Totally Read the Codebase" Bluff',
+                desc: "Drop a 50k-line repo into RExplain and grasp the full mental model in seconds. Ramp up on day one.",
+              },
+              {
+                icon: "route",
+                title: "The Spaghetti Code Autopsy",
+                desc: "Untangle that open-source project where 40 files import each other. Your X-ray machine for complex dependencies.",
+              },
+              {
+                icon: "local_fire_department",
+                title: '"Roast My Architecture"',
+                desc: "Paste any repo and ask the grounded codebase assistant to audit structure, coupling, and design trade-offs.",
+              },
+              {
+                icon: "quiz",
+                title: 'The "Vibe Coded" Interview Prep',
+                desc: "Shipped fast with AI and need to explain every layer? Trace routes, models, and entry points effortlessly.",
+              },
+              {
+                icon: "local_pizza",
+                title: "The 3 AM Hackathon Savior",
+                desc: "When nobody wants to dig through an unfamiliar library's internals at 3 AM. Ask directly with source citations.",
+              },
+              {
+                icon: "flight_takeoff",
+                title: "Architectural Tourism",
+                desc: "Take a high-altitude tour over React or FastAPI's architecture without reading 100,000 lines by hand.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className={`p-6 rounded-[2rem] flex flex-col group ${glassSectionClass}`}
+              >
+                <div className="flex items-center gap-3.5 mb-3.5">
+                  <div className="w-9 h-9 rounded-full border border-white/20 bg-white/10 flex items-center justify-center flex-shrink-0 group-hover:bg-white group-hover:text-zinc-950 transition-colors">
+                    <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
+                  </div>
+                  <h3 className="font-headline text-base font-bold leading-snug">
+                    {item.title}
+                  </h3>
+                </div>
+                <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Floating Capsule Footer */}
+      <footer className="relative z-10 px-4 md:px-6 pb-14">
+        <div className={`max-w-4xl mx-auto rounded-full px-7 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 ${glassSectionClass}`}>
+          <div className="flex items-center gap-5">
+            <span className="text-base font-extrabold tracking-tight font-headline">RExplain</span>
             <a
               href="https://github.com/swaekaa/rexplain"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-body text-[10px] font-bold uppercase tracking-[0.2em] text-secondary hover:text-primary transition-colors flex items-center gap-1"
+              className={`font-mono text-[10px] uppercase tracking-[0.2em] transition-colors flex items-center gap-1 ${subInkClass} hover:opacity-100`}
             >
               GitHub
               <span className="material-symbols-outlined !text-[12px]">open_in_new</span>
             </a>
           </div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-secondary/60">
-            © 2026 RExplain AI. Architectural Intelligence.
+          <div className={`font-mono text-[10px] uppercase tracking-[0.2em] ${subInkClass}`}>
+            © 2026 RExplain AI · Architectural Intelligence
           </div>
         </div>
       </footer>
@@ -448,7 +571,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, theme, to
 }
 
 // ─── Loading State ──────────────────────────────────────────────────────────
-function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
+function LoadingState({ repoUrl }) {
   const [waking, setWaking] = useState(false);
 
   useEffect(() => {
@@ -459,23 +582,19 @@ function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
 
   const repoName = repoUrl ? repoUrl.split("/").slice(-2).join("/") : "repository";
   return (
-    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col" style={{ background: 'transparent' }}>
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-sm md:backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="flex items-center gap-4 md:gap-8">
-          <div className="flex items-center">
-            <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
-          </div>
-          <nav className="hidden md:flex items-center gap-8 font-['Manrope'] text-sm tracking-tight font-medium">
-            <a className="text-primary border-b-2 border-primary pb-1" href="#/">Analysis</a>
-          </nav>
+    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-transparent relative z-10">
+      {/* Floating Controls (No Top Banner) */}
+      <div className="fixed top-4 left-5 z-50">
+        <div className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2">
+          <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
+          <span className="font-headline font-bold text-xs tracking-tight text-white">RExplain</span>
         </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} />
-          <UserMenu />
-        </div>
-      </header>
+      </div>
+      <div className="fixed top-4 right-5 z-50 flex items-center gap-2.5">
+        <UserMenu />
+      </div>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-6 bg-transparent relative mt-[64px]">
+      <main className="flex-1 flex flex-col items-center justify-center px-6 bg-transparent relative">
         <div className="w-full max-w-2xl flex flex-col items-center z-10">
           <div className="text-center space-y-8 mb-16">
             <div className="flex flex-col items-center">
@@ -485,8 +604,8 @@ function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
                   value={waking ? 45 : 72}
                   size={72}
                   stroke={5}
-                  color="#a855f7"
-                  trackColor="rgba(168,85,247,0.1)"
+                  color="#fde047"
+                  trackColor="rgba(253,224,71,0.14)"
                   label={waking ? "…" : undefined}
                   animate
                   duration={2000}
@@ -495,8 +614,8 @@ function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
 
               <div className="space-y-4 md:space-y-6">
                 <div className="inline-flex items-center gap-2 md:gap-3 justify-center">
-                  <div className="w-6 md:w-8 h-[1px] animate-pulse" style={{ background: 'var(--accent-burgundy)' }}></div>
-                  <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold animate-pulse" style={{ color: 'var(--accent-burgundy)' }}>System Insight</span>
+                  <div className="w-6 md:w-8 h-[1px] animate-pulse" style={{ background: '#fde047' }}></div>
+                  <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold animate-pulse" style={{ color: '#fde047' }}>System Insight</span>
                 </div>
                 <h1 className="text-4xl md:text-5xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary animate-breathing">
                   {waking ? "Waking Backend" : "Analyzing"}<br />Repository
@@ -509,21 +628,21 @@ function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
           </div>
 
           <div className="w-64 h-[1px] bg-primary/10 overflow-hidden relative mb-16">
-            <div className="absolute inset-0 w-1/3 h-full bg-accent-purple animate-shimmer"></div>
+            <div className="absolute inset-0 w-1/3 h-full bg-[#fde047] animate-shimmer"></div>
           </div>
 
           <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-xl group shadow-sm border border-outline/50">
+            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Repository</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors">folder</span>
+                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors">folder</span>
               </div>
               <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">{repoName}</span>
             </div>
-            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-xl group shadow-sm border border-outline/50">
+            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Source</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors">cloud</span>
+                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors">cloud</span>
               </div>
               <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">GitHub URL</span>
             </div>
@@ -561,9 +680,9 @@ function SourcePill({ path }) {
   return (
     <span
       title={path}
-      className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-outline bg-primary/5 hover:bg-accent-purple/10 hover:border-accent-purple/40 hover:text-accent-purple transition-all cursor-pointer group"
+      className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-white/[0.08] bg-white/[0.04] hover:bg-[#fde047]/10 hover:border-[#fde047]/40 hover:text-[#fde047] transition-all cursor-pointer group"
     >
-      <span className="material-symbols-outlined !text-[10px] text-primary group-hover:text-accent-purple transition-colors">description</span>
+      <span className="material-symbols-outlined !text-[10px] text-primary group-hover:text-[#fde047] transition-colors">description</span>
       {name}
     </span>
   );
@@ -601,9 +720,9 @@ function AssistantBubble({ msg, isLatest }) {
     return (
       <div className="flex items-center gap-1.5 py-0.5 px-1">
         {[0, 1, 2].map(i => (
-          <div key={i} className="w-1.5 h-1.5 rounded-full bg-accent-purple/70 animate-breathing" style={{ animationDelay: `${i * 0.18}s` }} />
+          <div key={i} className="w-1.5 h-1.5 rounded-full bg-[#fde047]/80 animate-breathing" style={{ animationDelay: `${i * 0.18}s` }} />
         ))}
-        <span className="text-[10px] text-accent-purple/70 tracking-widest font-bold uppercase ml-1">Generating…</span>
+        <span className="text-[10px] text-[#fde047]/80 tracking-widest font-bold uppercase ml-1">Generating…</span>
       </div>
     );
   }
@@ -814,21 +933,21 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: "transparent", position: "relative" }}>
-      <div className="p-4 md:p-8 pb-3 md:pb-4 flex items-center justify-between border-b border-outline flex-shrink-0 relative z-20 bg-transparent backdrop-blur-md">
+      <div className="px-4 md:px-8 pt-16 md:pt-20 pb-3 md:pb-4 flex items-center justify-between border-b border-white/[0.05] flex-shrink-0 relative z-20 bg-transparent">
         <div className="flex items-center gap-2 md:gap-3">
-          <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-accent-purple/20 flex items-center justify-center">
-            <span className="material-symbols-outlined text-accent-purple !text-base md:!text-lg">auto_awesome</span>
+          <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-[#fde047]/15 flex items-center justify-center">
+            <span className="material-symbols-outlined text-[#fde047] !text-base md:!text-lg">auto_awesome</span>
           </div>
           <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Assistant Core</span>
         </div>
-        <button onClick={handleResetChat} title="New Thread" className="text-secondary/60 hover:text-accent-purple transition-colors flex items-center justify-center p-1.5 md:p-2 rounded-lg hover:bg-primary/10 active:scale-95">
+        <button onClick={handleResetChat} title="New Thread" className="text-secondary/60 hover:text-[#fde047] transition-colors flex items-center justify-center p-1.5 md:p-2 rounded-lg hover:bg-primary/10 active:scale-95">
           <span className="material-symbols-outlined">add</span>
         </button>
       </div>
 
       {(workspaceProps?.loadingMessages || workspaceProps?.isRepoSwitching) && (
         <div className="w-full h-[2px] bg-transparent relative overflow-hidden flex-shrink-0 z-30 -mb-[2px]">
-          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-accent-purple animate-shimmer" />
+          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[#fde047] animate-shimmer" />
         </div>
       )}
 
@@ -850,7 +969,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
               </div>
             )}
             {msg.role === "assistant" && (
-              <div className="p-4 rounded-xl max-w-[85%] bg-accent-purple/10 border border-accent-purple/60 backdrop-blur-md text-primary font-body text-sm leading-relaxed shadow-sm">
+              <div className="p-4 rounded-xl max-w-[85%] bg-blue-950/35 border border-[#60a5fa]/30 backdrop-blur-md text-primary font-body text-sm leading-relaxed shadow-sm">
                 <AssistantBubble msg={msg} isLatest={i === latestAssistantIdx} />
               </div>
             )}
@@ -866,14 +985,14 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
         <div ref={bottomRef} />
       </div>
 
-      <ProgressiveBlur direction="top" size={120} className="top-[72px]" zIndex={10} />
+      <ProgressiveBlur direction="top" size={120} className="top-[110px]" zIndex={10} />
       <ProgressiveBlur direction="bottom" size={160} className="bottom-[80px] md:bottom-[90px]" zIndex={10} />
 
-      <div className="p-4 md:p-6 bg-transparent border-t border-outline flex-shrink-0 pb-[env(safe-area-inset-bottom,16px)] relative z-20 backdrop-blur-md">
+      <div className="p-4 md:p-6 bg-transparent border-t border-white/[0.05] flex-shrink-0 pb-[env(safe-area-inset-bottom,16px)] relative z-20 backdrop-blur-md">
         <div className="relative group">
           <textarea
             rows={1}
-            className="w-full bg-[color:var(--surface-input)] border border-outline rounded-xl py-3 md:py-4 pl-4 md:pl-5 pr-12 md:pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-accent-purple/30 focus:border-accent-purple/50 transition-all placeholder:text-primary/70 text-primary font-body resize-none overflow-hidden min-h-[48px] max-h-[120px]"
+            className="w-full bg-[color:var(--surface-input)] border border-white/[0.07] rounded-xl py-3 md:py-4 pl-4 md:pl-5 pr-12 md:pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-white/15 focus:border-white/20 transition-all placeholder:text-primary/60 text-primary font-body resize-none overflow-hidden min-h-[48px] max-h-[120px]"
             placeholder="Ask about architecture..."
             value={input}
             onChange={e => {
@@ -885,7 +1004,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
             disabled={asking}
           />
           <button
-            className="absolute right-2 md:right-3 bottom-2 md:top-1/2 md:-translate-y-1/2 w-8 h-8 bg-primary text-background rounded-lg flex items-center justify-center hover:bg-accent-purple hover:text-white transition-colors disabled:opacity-50 disabled:bg-primary/50 active:scale-95"
+            className="absolute right-2 md:right-3 bottom-2 md:top-1/2 md:-translate-y-1/2 w-8 h-8 bg-[#fde047] text-[#091540] rounded-lg flex items-center justify-center hover:bg-[#fef08a] transition-colors disabled:opacity-45 active:scale-95"
             onClick={ask}
             disabled={asking || !input.trim()}
           >
@@ -899,7 +1018,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
 // ─── Analysis View — Split Screen ───────────────────────────────────────────
 
-function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef, workspaceProps, analyze, setRepoUrl }) {
+function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl }) {
   const { isAuthenticated } = useAuth();
   const {
     repositories, threads, currentThreadId, loadingThreads,
@@ -964,24 +1083,36 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
   useEffect(() => { if (!isMobile) setChatOpen(false); }, [isMobile]);
 
   return (
-    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col" style={{ background: 'transparent' }}>
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-sm md:backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="flex items-center gap-4 md:gap-8">
-          <div className="flex items-center">
-            <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
-          </div>
-          <nav className="hidden md:flex items-center gap-8 font-['Manrope'] text-sm tracking-tight font-medium">
-            <a className="text-primary border-b-2 border-primary pb-1" href="#/">Analysis</a>
-          </nav>
-        </div>
-        <div className="flex items-center gap-3 md:gap-4">
-          <button onClick={onReset} className="px-4 md:px-5 py-2 text-[10px] md:text-xs font-bold uppercase tracking-widest hover:text-accent-purple transition-colors duration-200 text-primary border border-outline md:border-none rounded-lg md:rounded-none bg-primary/5 md:bg-transparent active:scale-95">New Analysis</button>
-          <ThemeToggle theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} />
-          <UserMenu />
-        </div>
-      </header>
+    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-transparent relative z-10">
+      {/* Floating Controls (No Top Banner) */}
+      <div className="fixed top-4 left-4 md:left-6 z-50 flex items-center gap-2">
+        <button
+          onClick={onReset}
+          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
+          title="Back to RExplain home"
+        >
+          <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
+          <span className="font-headline font-bold text-xs tracking-tight text-white">
+            RExplain
+          </span>
+        </button>
+      </div>
 
-      <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden" style={{ marginTop: isMobile ? '56px' : '64px' }}>
+      <div className="fixed top-4 right-4 md:right-6 z-50 flex items-center gap-2.5">
+        <button
+          onClick={onReset}
+          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
+          title="Start a new analysis"
+        >
+          <span className="material-symbols-outlined text-[#fde047] !text-sm">add_circle</span>
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-200">
+            New Analysis
+          </span>
+        </button>
+        <UserMenu />
+      </div>
+
+      <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden">
         {/* Workspace Sidebar (authenticated users only) */}
         {isAuthenticated && !isMobile && (
           <WorkspaceSidebar
@@ -1025,15 +1156,15 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
           style={isMobile
             ? { width: '100%', flex: '1 1 0', overflowY: 'auto' }
             : { flex: `0 0 ${splitPct}%`, width: `${splitPct}%`, overflowY: 'auto' }}
-          className="scroll-hide md:border-r border-outline/40"
+          className="scroll-hide md:border-r border-white/[0.05]"
         >
-          <div className="w-full px-4 md:px-6 pt-8 md:pt-20 pb-28 md:pb-24 max-w-[100vw] overflow-x-hidden">
+          <div className="w-full px-4 md:px-6 pt-20 md:pt-20 pb-28 md:pb-24 max-w-[100vw] overflow-x-hidden">
 
             {/* Hero Analysis Header */}
             <section className="mb-10 md:mb-16 space-y-3 md:space-y-4 animate-reveal-up">
               <div className="inline-flex items-center gap-2 md:gap-3 mb-1">
-                <div className="w-6 md:w-8 h-[1px]" style={{ background: '#800020' }}></div>
-                <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold" style={{ color: '#800020' }}>Structural Mapping</span>
+                <div className="w-6 md:w-8 h-[1px]" style={{ background: '#fde047' }}></div>
+                <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold" style={{ color: '#fde047' }}>Structural Mapping</span>
               </div>
               <h1 className="text-5xl md:text-7xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary break-all">
                 {repoName}
@@ -1042,7 +1173,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                 Repository Analysis
               </h2>
               <p className="text-primary font-body text-sm md:text-base leading-relaxed font-light break-words mt-4">
-                Breakdown of <a href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`} target="_blank" rel="noopener noreferrer" className="font-bold border-b pb-[1px] hover:opacity-80 transition-opacity duration-300 break-all" style={{ color: '#800020', borderColor: 'rgba(128,0,32,0.3)' }}>{repoName}</a>. Analyzed in <span className="font-medium text-primary drop-shadow-none">{result._elapsed || "~5"}s</span>.
+                Breakdown of <a href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`} target="_blank" rel="noopener noreferrer" className="font-bold border-b pb-[1px] hover:opacity-80 transition-opacity duration-300 break-all" style={{ color: '#fde047', borderColor: 'rgba(253,224,71,0.35)' }}>{repoName}</a>. Analyzed in <span className="font-medium text-primary drop-shadow-none">{result._elapsed || "~5"}s</span>.
               </p>
             </section>
 
@@ -1057,7 +1188,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {langs.map(([ext, count]) => (
-                    <span key={ext} className="px-4 py-1.5 bg-primary/5 border border-outline text-secondary text-[9px] font-bold tracking-[0.1em] uppercase">
+                    <span key={ext} className="px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.06] text-secondary text-[9px] font-bold tracking-[0.1em] uppercase">
                       {ext} ({count})
                     </span>
                   ))}
@@ -1067,20 +1198,20 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
 
             {/* File Types Graph */}
             {langs.length > 0 && (
-              <section className="mb-12 animate-reveal-up" style={{ animationDelay: '0.2s' }}>
+              <section className="mb-12">
                 <SectionHeader label="File Distribution" />
                 <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
-                  <FileTypesGraph langs={langs} theme={theme} />
+                  <FileTypesGraph langs={langs} />
                 </div>
               </section>
             )}
 
             {/* Commit Activity Graph */}
-            <section className="mb-12 animate-reveal-up" style={{ animationDelay: '0.3s' }}>
+            <section className="mb-12">
               <SectionHeader label="Commit Activity" />
               <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
                 {commits && commits.length > 0 ? (
-                  <CommitGraph commits={commits} theme={theme} />
+                  <CommitGraph commits={commits} />
                 ) : (
                   <div className="flex flex-col items-center gap-2 py-8 opacity-50">
                     <span className="material-symbols-outlined text-3xl text-secondary">commit</span>
@@ -1097,10 +1228,10 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                 {stackItems.map(({ label, value, icon }) => (
                   <div key={label} className="liquid-glass p-5 md:p-6 h-auto sm:h-40 flex sm:flex-col justify-between items-center sm:items-stretch group rounded-xl gap-2 sm:gap-0">
                     <div className="flex sm:justify-between items-center sm:items-start w-full sm:w-auto gap-3 sm:gap-0">
-                      <span className="material-symbols-outlined text-secondary/40 group-hover:text-accent-purple transition-colors order-first sm:order-last">{icon}</span>
+                      <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors order-first sm:order-last">{icon}</span>
                       <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">{label}</span>
                     </div>
-                    <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary group-hover:text-accent-purple transition-all duration-300 w-full text-right sm:text-left truncate">{value || "Not detected"}</span>
+                    <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary group-hover:text-[#fde047] transition-all duration-300 w-full text-right sm:text-left truncate">{value || "Not detected"}</span>
                   </div>
                 ))}
               </div>
@@ -1118,7 +1249,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                   <button
                     onClick={() => setDiagramView("interactive")}
                     className={`px-3 py-1.5 rounded text-[9px] font-bold uppercase tracking-widest transition-all ${diagramView === "interactive"
-                        ? "bg-accent-purple text-white"
+                        ? "bg-[#fde047] text-[#091540]"
                         : "text-secondary/40 hover:text-primary"
                       }`}
                   >
@@ -1142,7 +1273,6 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                     graphData={result.interactive_graph}
                     fallbackData={result}
                     onFileClick={(filePath) => setPreviewFile(filePath)}
-                    theme={theme}
                   />
                 </div>
               ) : (
@@ -1218,15 +1348,15 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                     return (
                       <div key={i} onClick={() => setPreviewFile(file)} className="group liquid-glass p-4 md:p-5 rounded-xl flex justify-between items-center hover:bg-primary/[0.05] transition-all cursor-pointer">
                         <div className="flex items-center gap-3 md:gap-4 overflow-hidden">
-                          <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-primary/5 group-hover:bg-accent-purple transition-colors rounded-lg">
-                            <span className="material-symbols-outlined text-secondary/60 group-hover:text-white text-sm md:text-base">{icon}</span>
+                          <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-white/[0.04] group-hover:bg-[#fde047] transition-colors rounded-lg">
+                            <span className="material-symbols-outlined text-secondary/60 group-hover:text-[#091540] text-sm md:text-base">{icon}</span>
                           </div>
                           <div className="flex flex-col overflow-hidden">
                             <span className="text-sm font-bold font-headline tracking-tight text-primary truncate">{name}</span>
                             <span className="text-[9px] md:text-[10px] text-secondary/60 font-medium uppercase tracking-wider truncate">{file}</span>
                           </div>
                         </div>
-                        <span className="material-symbols-outlined text-secondary/20 group-hover:text-[#800020] transition-all flex-shrink-0 ml-2">arrow_forward</span>
+                        <span className="material-symbols-outlined text-secondary/20 group-hover:text-[#fde047] transition-all flex-shrink-0 ml-2">arrow_forward</span>
                       </div>
                     )
                   })}
@@ -1234,7 +1364,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
               </section>
             )}
 
-            {previewFile && <FilePreviewModal repoUrl={repoUrl} filePath={previewFile} onClose={() => setPreviewFile(null)} />}
+            {previewFile && <FilePreviewModal repoUrl={currentRepoUrl || repoUrl} filePath={previewFile} onClose={() => setPreviewFile(null)} />}
 
 
 
@@ -1246,7 +1376,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                   {result.entry_points.map(ep => (
                     <div key={ep} onClick={() => setPreviewFile(ep)}
                       className="liquid-glass px-3 md:px-4 py-2 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-primary/5 transition-colors">
-                      <span className="material-symbols-outlined text-accent-purple !text-sm md:!text-base">play_circle</span>
+                      <span className="material-symbols-outlined text-[#fde047] !text-sm md:!text-base">play_circle</span>
                       <span className="text-xs md:text-sm font-medium text-primary font-body truncate">{ep}</span>
                     </div>
                   ))}
@@ -1279,9 +1409,9 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
         {!isMobile && (
           <div
             onMouseDown={onDividerDown}
-            className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-primary/5"
+            className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-white/[0.04]"
           >
-            <div className="w-0.5 h-10 rounded-full bg-primary/20 pointer-events-none" />
+            <div className="w-0.5 h-10 rounded-full bg-white/[0.10] pointer-events-none" />
           </div>
         )}
 
@@ -1299,10 +1429,10 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
           {/* FAB */}
           <button
             onClick={() => setChatOpen(true)}
-            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-accent-purple shadow-[0_8px_32px_rgba(168,85,247,0.5)] flex items-center justify-center active:scale-95 transition-transform"
+            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#fde047] shadow-[0_8px_32px_rgba(253,224,71,0.4)] flex items-center justify-center active:scale-95 transition-transform"
             aria-label="Open AI Chat"
           >
-            <span className="material-symbols-outlined text-white !text-2xl">auto_awesome</span>
+            <span className="material-symbols-outlined text-[#091540] !text-2xl">auto_awesome</span>
           </button>
 
           {/* Slide-up drawer backdrop */}
@@ -1324,8 +1454,8 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
             {/* Drawer handle + header */}
             <div className="flex items-center justify-between px-5 pt-4 pb-3 flex-shrink-0">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-accent-purple/20 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-accent-purple !text-base">auto_awesome</span>
+                <div className="w-7 h-7 rounded-full bg-[#fde047]/15 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[#fde047] !text-base">auto_awesome</span>
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-secondary/50">AI Assistant</span>
               </div>
@@ -1353,10 +1483,10 @@ function SectionHeader({ label }) {
   return (
     <div className="flex items-center gap-4 mb-8">
       <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="w-1 h-3 rounded-full" style={{ background: '#800020', opacity: 0.7 }}></div>
+        <div className="w-1 h-3 rounded-full" style={{ background: '#fde047', opacity: 0.85 }}></div>
         <h3 className="text-[9px] uppercase tracking-[0.3em] text-secondary/60 font-bold whitespace-nowrap">{label}</h3>
       </div>
-      <div className="h-[1px] w-full bg-outline"></div>
+      <div className="h-[1px] w-full bg-white/[0.06]"></div>
     </div>
   );
 }
@@ -1366,59 +1496,24 @@ export default function App() {
   const { token, isAuthenticated } = useAuth();
   const workspace = useWorkspace();
 
-  const [healthStatus, setHealthStatus] = useState("Checking backend...");
-
   useEffect(() => {
     (async () => {
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const res = await axios.get(`${API_URL}/health`, { timeout: 8000 });
-          if (res.data.status === "ok") {
-            setHealthStatus("Backend connected");
-            return;
-          }
+          if (res.data.status === "ok") return;
         } catch (_) {
           if (attempt < 2) await new Promise(r => setTimeout(r, 3000));
         }
       }
-      setHealthStatus("Backend offline");
     })();
   }, []);
-
-  const [theme, setTheme] = useState(() => {
-    try {
-      const stored = localStorage.getItem("theme");
-      if (stored) return stored;
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    } catch (_) { return "light"; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem("theme", theme); } catch (_) {}
-    document.documentElement.setAttribute("data-theme", theme);
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [theme]);
-  const toggleTheme = () => setTheme(t => {
-    const next = t === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    if (next === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-    return next;
-  });
 
   const [repoUrl, setRepoUrl] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [isAnalyzingInBackground, setIsAnalyzingInBackground] = useState(false);
   const [error, setError] = useState(null);
-
-  const overlayRef = useRef(null);
 
   const analyze = async (urlToAnalyze = repoUrl, targetThreadId = null) => {
     if (typeof urlToAnalyze !== "string") {
@@ -1475,7 +1570,10 @@ export default function App() {
     try {
       console.log("API URL:", API_URL);
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await axios.post(`${API_URL}/analyze/`, { repo_url: urlToAnalyze.trim() }, {
+      const res = await axios.post(`${API_URL}/analyze/`, {
+        repo_url: urlToAnalyze.trim(),
+        ...(targetThreadId ? { thread_id: targetThreadId } : {}),
+      }, {
         timeout: 180000,
         headers,
       });
@@ -1517,13 +1615,27 @@ export default function App() {
 
   return (
     <>
-      <ThemeTransitionOverlay ref={overlayRef} />
+      <HalftoneBackdrop subtle={Boolean(loading || result)} />
       {loading ? (
-        <><VantaBackground subtle /><LoadingState repoUrl={repoUrl} theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} /></>
+        <LoadingState repoUrl={repoUrl} />
       ) : result ? (
-        <><VantaBackground subtle /><AnalysisView result={result} repoUrl={repoUrl} onReset={reset} theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} workspaceProps={enhancedWorkspace} analyze={analyze} setRepoUrl={setRepoUrl} /></>
+        <AnalysisView
+          result={result}
+          repoUrl={repoUrl}
+          onReset={reset}
+          workspaceProps={enhancedWorkspace}
+          analyze={analyze}
+          setRepoUrl={setRepoUrl}
+        />
       ) : (
-        <><VantaBackground /><LandingPage repoUrl={repoUrl} setRepoUrl={setRepoUrl} onAnalyze={analyze} loading={loading} error={error} theme={theme} toggleTheme={toggleTheme} healthStatus={healthStatus} overlayRef={overlayRef} workspaceProps={enhancedWorkspace} /></>
+        <LandingPage
+          repoUrl={repoUrl}
+          setRepoUrl={setRepoUrl}
+          onAnalyze={analyze}
+          loading={loading}
+          error={error}
+          workspaceProps={enhancedWorkspace}
+        />
       )}
     </>
   );

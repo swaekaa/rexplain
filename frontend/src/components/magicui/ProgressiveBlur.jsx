@@ -31,24 +31,14 @@ export default function ProgressiveBlur({
   zIndex = 10,
   style = {},
 }) {
-  // Read the current --bg-page color reactively (theme changes update it)
-  const [bgColor, setBgColor] = useState("transparent");
+  // Read the current --bg-page color
+  const [bgColor, setBgColor] = useState("#060f30");
 
   useEffect(() => {
-    const read = () => {
-      const val = getComputedStyle(document.documentElement)
-        .getPropertyValue("--bg-page")
-        .trim();
-      // CSS variable might return a raw hex, rgb(), or 'transparent'
-      setBgColor(val || "transparent");
-    };
-    read();
-    const mo = new MutationObserver(read);
-    mo.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    return () => mo.disconnect();
+    const val = getComputedStyle(document.documentElement)
+      .getPropertyValue("--bg-page")
+      .trim();
+    if (val) setBgColor(val);
   }, []);
 
   const axis = "to " + direction;

@@ -31,7 +31,7 @@ import "@xyflow/react/dist/style.css";
 // ── Layer colour palette ──────────────────────────────────────────────────────
 
 const LAYER_COLORS = {
-  frontend:  { border: "#a855f7", bg: "rgba(168,85,247,0.08)", accent: "#a855f7" },
+  frontend:  { border: "#fde047", bg: "rgba(253,224,71,0.08)", accent: "#fde047" },
   route:     { border: "#3b82f6", bg: "rgba(59,130,246,0.08)", accent: "#3b82f6" },
   backend:   { border: "#3b82f6", bg: "rgba(59,130,246,0.08)", accent: "#3b82f6" },
   service:   { border: "#10b981", bg: "rgba(16,185,129,0.08)", accent: "#10b981" },
@@ -46,29 +46,28 @@ function getLayer(layer) {
   return LAYER_COLORS[layer] || LAYER_COLOR_DEFAULT;
 }
 
-// ── Get current theme-aware surface color ─────────────────────────────────────
+// ── Cobalt Bust surface palette ──────────────────────────────────────────────
 function getThemeColors() {
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   return {
-    isDark,
-    nodeBg: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.95)',
-    nodeText: isDark ? '#f0f0f5' : '#111827',
-    nodeTextSub: isDark ? '#9ca3af' : '#6b7280',
-    surfaceBg: isDark ? '#111118' : '#f8fafc',
-    surfaceBorder: isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb',
-    inspectorBg: isDark ? '#1a1a24' : '#f8fafc',
-    inspectorBorder: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
-    legendBg: isDark ? 'rgba(17,17,24,0.92)' : 'rgba(255,255,255,0.85)',
-    legendBorder: isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb',
-    legendText: isDark ? '#9ca3af' : '#6b7280',
-    controlBg: isDark ? '#1a1a24' : '#ffffff',
-    controlBorder: isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb',
-    controlIcon: isDark ? '#9ca3af' : '#6b7280',
-    controlIconHover: isDark ? '#f0f0f5' : '#111827',
-    controlHoverBg: isDark ? 'rgba(255,255,255,0.06)' : '#f3f4f6',
-    hintText: isDark ? '#6b7280' : '#9ca3af',
-    dotColor: isDark ? 'rgba(255,255,255,0.05)' : '#e5e7eb',
-    maskColor: isDark ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.5)',
+    isDark: true,
+    nodeBg: 'rgba(8,16,48,0.45)',
+    nodeText: '#f8fafc',
+    nodeTextSub: '#cbd5e1',
+    surfaceBg: 'rgba(7,14,42,0.72)',
+    surfaceBorder: 'rgba(255,255,255,0.08)',
+    inspectorBg: '#09143c',
+    inspectorBorder: 'rgba(255,255,255,0.08)',
+    legendBg: 'rgba(7,14,42,0.92)',
+    legendBorder: 'rgba(255,255,255,0.08)',
+    legendText: '#cbd5e1',
+    controlBg: '#0c194a',
+    controlBorder: 'rgba(255,255,255,0.10)',
+    controlIcon: '#cbd5e1',
+    controlIconHover: '#fde047',
+    controlHoverBg: 'rgba(253,224,71,0.08)',
+    hintText: '#94a3b8',
+    dotColor: 'rgba(255,255,255,0.06)',
+    maskColor: 'rgba(5,10,32,0.72)',
   };
 }
 
@@ -271,7 +270,7 @@ function styledEdges(rawEdges) {
     return {
       ...e,
       style: {
-        stroke: isTier ? "#a855f7" : isContains ? "#484f5844" : "#388bfd44",
+        stroke: isTier ? "#fde047" : isContains ? "#60a5fa33" : "#60a5fa55",
         strokeWidth: isTier ? 2 : 1,
       },
       labelStyle: {
@@ -283,12 +282,12 @@ function styledEdges(rawEdges) {
         textTransform: "uppercase",
       },
       labelBgStyle: {
-        fill: "#0d1117",
-        fillOpacity: 0.85,
+        fill: "#09153f",
+        fillOpacity: 0.92,
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: isTier ? "#a855f7" : "#484f58",
+        color: isTier ? "#fde047" : "#94a3b8",
         width: isTier ? 16 : 10,
         height: isTier ? 16 : 10,
       },
@@ -667,8 +666,9 @@ export default function InteractiveDiagram({ graphData, fallbackData, onFileClic
         nodeTypes={NODE_TYPES}
         onNodeClick={onNodeClick}
         onPaneClick={onPaneClick}
-        defaultViewport={{ x: 50, y: 50, zoom: 0.85 }}
-        minZoom={0.6}
+        fitView
+        fitViewOptions={{ padding: 0.22, minZoom: 0.35, maxZoom: 1.05 }}
+        minZoom={0.25}
         maxZoom={2.5}
         preventScrolling
         proOptions={{ hideAttribution: true }}
@@ -749,7 +749,7 @@ export default function InteractiveDiagram({ graphData, fallbackData, onFileClic
         </Panel>
 
         {/* Hint */}
-        <Panel position="bottom-left">
+        <Panel position="bottom-center">
           <div
             style={{
               fontSize: 9,

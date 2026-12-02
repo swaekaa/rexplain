@@ -1,0 +1,15 @@
+export const COBALT_BUST_THEME = {
+  id: "01",
+  name: "Cobalt Bust",
+  src: "/halftones/halftone-01.jpg",
+  title: "Laurel Emperor Bust",
+  palette: "Cobalt Blue & Gold",
+  layout: "left",
+  ink: "light",
+  accent: "#fde047",
+  ctaBg: "rgba(253, 224, 71, 0.92)",
+  ctaText: "#091540",
+  rippleBg: "#0a1a66",
+  scrim: "linear-gradient(90deg, rgba(5,16,66,0.46) 0%, rgba(5,16,66,0.18) 52%, transparent 100%)",
+  objectPos: "center center",
+};

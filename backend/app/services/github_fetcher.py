@@ -41,16 +41,45 @@ def get_github_session() -> requests.Session:
 
 github_session = get_github_session()
 
+# Track any token that GitHub rejected with 401 so parallel workers stop
+# resending invalid credentials and use unauthenticated public access cleanly.
+_rejected_token: str | None = None
+
 # ---------------------------------------------------------------------------
-# GitHub auth token (raises rate limit from 60 → 5000 req/hr)
+# GitHub auth token (raises rate limit from 60 -> 5000 req/hr when valid)
 # ---------------------------------------------------------------------------
 
-def _auth_headers() -> dict:
-    token = os.environ.get("GITHUB_TOKEN", "")
-    headers = {"Accept": "application/vnd.github.v3+json"}
-    if token:
+def _auth_headers(accept_json: bool = True, allow_token: bool = True) -> dict:
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    headers = {"Accept": "application/vnd.github.v3+json"} if accept_json else {}
+    if allow_token and token and token != _rejected_token:
         headers["Authorization"] = f"Bearer {token}"
     return headers
+
+
+def github_get(
+    url: str,
+    timeout=None,
+    accept_json: bool = True,
+    session: requests.Session | None = None,
+) -> requests.Response:
+    """
+    Perform a GET against GitHub API / raw URLs with automatic unauthenticated
+    fallback if GITHUB_TOKEN returns 401 Bad credentials.
+    """
+    global _rejected_token
+    client = session or github_session
+    req_timeout = timeout if timeout is not None else TREE_TIMEOUT
+    headers = _auth_headers(accept_json=accept_json, allow_token=True)
+    resp = client.get(url, timeout=req_timeout, headers=headers)
+    if resp.status_code == 401 and "Authorization" in headers:
+        token = os.environ.get("GITHUB_TOKEN", "").strip()
+        if token and _rejected_token != token:
+            _rejected_token = token
+            print("[github] GITHUB_TOKEN returned 401; retrying without auth header")
+        fallback_headers = _auth_headers(accept_json=accept_json, allow_token=False)
+        resp = client.get(url, timeout=req_timeout, headers=fallback_headers)
+    return resp
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -62,35 +91,67 @@ PRIORITY_FILES = [
     "package.json",
     "pyproject.toml",
     "Dockerfile",
+    "docker-compose.yml",
+    "docker-compose.yaml",
+    ".env.example",
     "setup.py",
     "pom.xml",
     "build.gradle",
     "go.mod",
     "Cargo.toml",
+    "Gemfile",
     "composer.json",
+    "prisma/schema.prisma",
     "README.md",
+    "readme.md",
+    "main.py",
+    "app.py",
+    "server.py",
+    "server.js",
+    "server.ts",
+    "index.js",
+    "index.ts",
     ".gitignore",
 ]
 
-# These bare filenames carry dependency signals wherever they appear in the tree.
-# We search the tree for them and fetch the first few found at any depth.
+# These bare filenames carry dependency / schema signals wherever they appear in the tree.
 MANIFEST_NAMES = {
     "requirements.txt", "package.json", "pyproject.toml",
-    "setup.py", "Pipfile", "go.mod", "Cargo.toml",
-    "pom.xml", "build.gradle", "composer.json",
+    "setup.py", "Pipfile", "go.mod", "Cargo.toml", "Gemfile",
+    "pom.xml", "build.gradle", "build.gradle.kts", "composer.json",
+    "schema.prisma", "docker-compose.yml", "docker-compose.yaml",
+    "Dockerfile", ".env.example", ".env.sample", "supabase.toml",
+    "config.toml", "next.config.js", "next.config.mjs", "next.config.ts",
+    "drizzle.config.ts", "drizzle.config.js", "ormconfig.json",
 }
+
+# Source filenames / path patterns likely to contain backend entrypoints, DB configs, or API routes.
+_SOURCE_SIGNAL_NAMES = {
+    "main.py", "app.py", "server.py", "wsgi.py", "asgi.py", "urls.py",
+    "server.js", "server.ts", "server.mjs", "app.js", "app.ts",
+    "index.js", "index.ts", "main.go", "main.rs",
+    "database.py", "db.py", "database.ts", "database.js", "db.ts", "db.js",
+    "supabase.ts", "supabase.js", "firebase.ts", "firebase.js",
+    "prisma.ts", "prisma.js", "drizzle.ts",
+}
+
+_SOURCE_SIGNAL_DIRS = (
+    "/routes/", "/route/", "/routers/", "/api/", "/endpoints/",
+    "/controllers/", "/server/", "/backend/",
+)
 
 # Paths containing these segments carry no useful source signal.
 SKIP_SEGMENTS = {
     ".git", "node_modules", "dist", "build",
     "venv", ".venv", "__pycache__", ".next",
-    ".nuxt", "out", ".cache", ".tox",
+    ".nuxt", "out", ".cache", ".tox", "coverage",
 }
 
 # Files we surface as key entry-points in the response.
 IMPORTANT_NAMES = {
-    "main.py", "app.py", "server.py", "index.js",
-    "package.json", "requirements.txt",
+    "main.py", "app.py", "server.py", "server.js", "server.ts",
+    "index.js", "index.ts", "main.go", "package.json", "requirements.txt",
+    "pyproject.toml", "go.mod", "Cargo.toml", "schema.prisma",
 }
 
 # Network timeouts
@@ -117,7 +178,7 @@ def _fetch_raw_file(owner: str, repo: str, path: str) -> tuple[str, str | None]:
     """
     url = f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/{path}"
     try:
-        r = github_session.get(url, timeout=FILE_TIMEOUT, headers=_auth_headers())
+        r = github_get(url, timeout=FILE_TIMEOUT, accept_json=False)
         if r.status_code == 200:
             return path, r.text
     except Exception as e:
@@ -138,7 +199,7 @@ def _fetch_file_tree(owner: str, repo: str) -> list[str] | None:
         f"/git/trees/HEAD?recursive=1"
     )
     try:
-        r = github_session.get(url, timeout=TREE_TIMEOUT, headers=_auth_headers())
+        r = github_get(url, timeout=TREE_TIMEOUT, accept_json=True)
         if r.status_code == 200:
             data = r.json()
             return [
@@ -219,26 +280,50 @@ def fetch_repo_fast(repo_url: str) -> tuple[dict, dict] | tuple[None, None]:
     scan_data = _build_scan_data(paths)
 
     # ── Step 2: Build fetch list ───────────────────────────────────────────
-    # Start with root-level priority files, then add the first occurrence of
-    # each manifest type found anywhere in the tree (catches non-standard
-    # repo layouts where requirements.txt lives in a subdirectory).
-    fetch_paths = list(PRIORITY_FILES)  # root-level candidates
+    # Only request PRIORITY_FILES that actually exist in the tree (plus README)
+    # so we don't waste HTTP requests on missing root files, and also gather
+    # nested manifests, backend entrypoints, route files, and DB schemas.
+    tree_set = set(paths)
+    fetch_paths: list[str] = [p for p in PRIORITY_FILES if p in tree_set]
+    seen_fetch: set[str] = set(fetch_paths)
 
-    seen_manifests: set[str] = set(PRIORITY_FILES)  # avoid duplicates
-    extra_cap = 6  # max extra deep manifests to fetch
+    nested_manifest_cap = 14
+    source_caps = {"py": 15, "js": 15, "other": 8}
 
     for tree_path in paths:
-        if extra_cap <= 0:
-            break
+        segments = tree_path.split("/")
+        if any(seg.lower() in SKIP_SEGMENTS for seg in segments[:-1]):
+            continue
+
         basename = os.path.basename(tree_path)
-        # Only grab manifests we haven't already scheduled AND that are nested
-        if basename in MANIFEST_NAMES and tree_path not in seen_manifests:
-            segments = tree_path.split("/")
-            # Skip paths that go through heavy dirs
-            if not any(seg in SKIP_SEGMENTS for seg in segments[:-1]):
+        lower_base = basename.lower()
+        lower_path = f"/{tree_path.lower()}"
+
+        if basename in MANIFEST_NAMES and tree_path not in seen_fetch:
+            if nested_manifest_cap > 0:
                 fetch_paths.append(tree_path)
-                seen_manifests.add(tree_path)
-                extra_cap -= 1
+                seen_fetch.add(tree_path)
+                nested_manifest_cap -= 1
+            continue
+
+        if tree_path not in seen_fetch:
+            ext = os.path.splitext(lower_base)[1]
+            bucket = "py" if ext == ".py" else "js" if ext in {".js", ".ts", ".mjs"} else "other" if ext in {".go", ".rs", ".prisma"} else None
+            if bucket is None or source_caps[bucket] <= 0:
+                continue
+
+            is_route_name = (
+                lower_base in _SOURCE_SIGNAL_NAMES
+                or "route" in lower_base
+                or "router" in lower_base
+                or "controller" in lower_base
+                or "urls.py" == lower_base
+                or any(d in lower_path for d in _SOURCE_SIGNAL_DIRS)
+            )
+            if is_route_name and not lower_base.endswith((".test.ts", ".test.js", ".spec.ts", ".spec.js")):
+                fetch_paths.append(tree_path)
+                seen_fetch.add(tree_path)
+                source_caps[bucket] -= 1
 
     # ── Step 3: Parallel raw file fetches ────────────────────────────────
     t1 = time.perf_counter()
@@ -252,17 +337,11 @@ def fetch_repo_fast(repo_url: str) -> tuple[dict, dict] | tuple[None, None]:
         for fut in as_completed(futures):
             path, content = fut.result()
             if content is not None:
-                # Store under bare filename for consistent lookup by the detector.
-                # If multiple subdirectory manifests share the same name we merge
-                # their content so all dependencies are visible.
-                key = os.path.basename(path)
-                if key in file_contents:
-                    file_contents[key] = file_contents[key] + "\n" + content
-                else:
-                    file_contents[key] = content
+                # Preserve full repo-relative path so monorepos (frontend/ + backend/)
+                # and file-based routers (app/api/.../route.ts) stay distinguishable.
+                file_contents[path] = content[:100_000]
 
-    found = sum(1 for p in fetch_paths if os.path.basename(p) in file_contents)
     print(f"[timing] file fetches done in {time.perf_counter() - t1:.2f}s "
-          f"({found}/{len(fetch_paths)} found, {len(fetch_paths) - len(PRIORITY_FILES)} deep manifests)")
+          f"({len(file_contents)}/{len(fetch_paths)} fetched)")
 
     return scan_data, file_contents

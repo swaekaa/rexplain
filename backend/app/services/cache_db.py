@@ -142,11 +142,15 @@ def _connection():
 
 def fetch_latest_commit_sha(repo_url: str) -> Optional[str]:
     """
-    Fetch the HEAD commit SHA for a GitHub repository via the GitHub API.
-    Returns None on any error (network, auth, rate-limit, non-GitHub URL).
+    Fetch the HEAD commit SHA for a GitHub repository.
+    Tries GitHub REST API first, then falls back to `git ls-remote` (which is
+    unaffected by GitHub's 60 req/hr unauthenticated REST API rate limit).
     """
+    import subprocess
     import requests  # already in requirements
 
+    owner = ""
+    repo = ""
     try:
         # Support both full GitHub URLs and short 'owner/repo' format
         parts = repo_url.rstrip("/").split("/")
@@ -154,30 +158,45 @@ def fetch_latest_commit_sha(repo_url: str) -> Optional[str]:
             if len(parts) < 5:
                 return None
             owner = parts[-2]
-            repo  = parts[-1].replace(".git", "")
+            repo = parts[-1].replace(".git", "")
         elif "/" in repo_url and not repo_url.startswith("http"):
             # Short 'owner/repo' format
             if len(parts) < 2:
                 return None
             owner = parts[-2]
-            repo  = parts[-1].replace(".git", "")
+            repo = parts[-1].replace(".git", "")
         else:
             return None
 
-        headers = {"Accept": "application/vnd.github.v3+json"}
-        github_token = os.environ.get("GITHUB_TOKEN", "")
-        if github_token:
-            headers["Authorization"] = f"Bearer {github_token}"
-
-        from app.services.github_fetcher import github_session
+        from app.services.github_fetcher import github_get
         url = f"https://api.github.com/repos/{owner}/{repo}/commits/HEAD"
-        r = github_session.get(url, headers=headers, timeout=(10, 30))
+        r = github_get(url, timeout=(5, 10), accept_json=True)
         if r.status_code == 200:
-            return r.json().get("sha")
+            sha = r.json().get("sha")
+            if sha:
+                return sha
     except requests.exceptions.Timeout:
         log.debug("[github] fetch timeout")
     except Exception as exc:
         log.debug("[cache] SHA fetch error: %s", exc)
+
+    # Fallback: git ls-remote works reliably without REST API rate limits
+    if owner and repo:
+        try:
+            res = subprocess.run(
+                ["git", "ls-remote", f"https://github.com/{owner}/{repo}.git", "HEAD"],
+                capture_output=True,
+                text=True,
+                timeout=8,
+                env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                sha = res.stdout.strip().split()[0]
+                if len(sha) >= 7:
+                    return sha
+        except Exception as exc:
+            log.debug("[cache] ls-remote SHA fallback error: %s", exc)
+
     return None
 
 

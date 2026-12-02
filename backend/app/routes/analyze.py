@@ -126,15 +126,17 @@ def analyze_repo(
         t0 = time.perf_counter()
 
         # ── 1. Cache probe ────────────────────────────────────────────────────
+        probed_sha: str | None = None
         if cache_db.is_available():
             try:
                 cached = cache_db.get_cached_analysis(repo_url)
                 if cached is not None:
                     # Fetch latest SHA to validate freshness
-                    latest_sha = cache_db.fetch_latest_commit_sha(repo_url)
-                    if latest_sha is not None and latest_sha == cached["sha"]:
-                        # ── Cache HIT (SHA confirmed fresh) ───────────────────
-                        log.info("[cache] hit  %s  (sha=%s)", repo_url, cached["sha"][:7])
+                    probed_sha = cache_db.fetch_latest_commit_sha(repo_url)
+                    stored_sha = cached.get("sha") or "unknown"
+                    if stored_sha != "unknown" and (probed_sha is None or probed_sha == stored_sha):
+                        # ── Cache HIT (SHA confirmed fresh, or remote SHA temporarily unreachable) ──
+                        log.info("[cache] hit  %s  (sha=%s)", repo_url, stored_sha[:7])
                         rag_ready = _try_restore_rag(repo_url, cached)
                         result = dict(cached["analysis"])
                         result["rag_ready"]   = rag_ready
@@ -165,19 +167,16 @@ def analyze_repo(
                         return result
                     else:
                         log.info("[cache] stale %s  (stored=%s  latest=%s)",
-                                 repo_url, cached["sha"][:7], latest_sha[:7])
+                                 repo_url, stored_sha[:7], (probed_sha or "unknown")[:7])
                         print(f"[cache] stale — SHA changed, re-analysing")
                 else:
                     log.info("[cache] miss %s", repo_url)
                     print("[cache] miss — running full pipeline")
             except Exception as exc:
                 log.warning("[cache] probe error — continuing without cache: %s", exc)
-        else:
-            # Fetch SHA anyway — stored for later upsert
-            pass
 
-        # Fetch SHA for storage (if probe path skipped it)
-        latest_sha = cache_db.fetch_latest_commit_sha(repo_url) or "unknown"
+        # Reuse probed SHA when available so misses don't repeat the lookup
+        latest_sha = probed_sha or cache_db.fetch_latest_commit_sha(repo_url) or "unknown"
 
         # ── Phase 10 intelligence containers ──────────────────────────────────
         file_tree_paths: list[str] | None = None
@@ -203,6 +202,7 @@ def analyze_repo(
 
             clone_path = clone_repository(repo_url)
 
+            import os
             t1 = time.perf_counter()
             scan_data = scan_repository(clone_path)
             print(f"[timing] scan done in {time.perf_counter() - t1:.2f}s "
@@ -214,25 +214,57 @@ def analyze_repo(
                   f"(detected={framework_data})")
 
             file_contents_map = {}
-            file_tree_paths   = scan_data.get("key_files", [])
+            rel_paths = list(scan_data.get("file_paths", []))
+            if not rel_paths:
+                skip_dirs = {
+                    ".git", "node_modules", "dist", "build", "venv", ".venv",
+                    "__pycache__", ".next", ".nuxt", "out", ".cache", ".tox",
+                }
+                for root_dir, dirs, files in os.walk(clone_path):
+                    dirs[:] = [d for d in dirs if d not in skip_dirs]
+                    for fname in files:
+                        full = os.path.join(root_dir, fname)
+                        rel_paths.append(os.path.relpath(full, clone_path).replace("\\", "/"))
+            file_tree_paths = rel_paths
 
-            import os
-            for readme_name in ("README.md", "readme.md", "README.MD", "README.rst", "README.txt"):
-                readme_path = os.path.join(clone_path, readme_name)
-                if os.path.exists(readme_path):
-                    try:
-                        with open(readme_path, "r", encoding="utf-8", errors="ignore") as rf:
-                            file_contents_map[readme_name] = rf.read()
-                        break
-                    except OSError:
-                        pass
-
-            for key_file in scan_data.get("key_files", []):
-                full_path = os.path.join(clone_path, key_file)
+            manifest_names = {
+                "requirements.txt", "package.json", "pyproject.toml", "setup.py",
+                "Pipfile", "go.mod", "Cargo.toml", "Gemfile", "pom.xml",
+                "build.gradle", "build.gradle.kts", "composer.json", "schema.prisma",
+                "Dockerfile", "docker-compose.yml", "docker-compose.yaml",
+                ".env.example", ".env.sample", "drizzle.config.ts", "drizzle.config.js",
+            }
+            signal_names = {
+                "main.py", "app.py", "server.py", "wsgi.py", "asgi.py", "urls.py",
+                "server.js", "server.ts", "app.js", "app.ts", "index.js", "index.ts",
+                "main.go", "main.rs", "database.py", "db.py", "database.ts", "db.ts",
+                "supabase.ts", "supabase.js", "firebase.ts", "firebase.js",
+            }
+            readme_candidates = {"readme.md", "readme.rst", "readme.txt", "readme"}
+            read_count = 0
+            for rel_path in rel_paths:
+                base = os.path.basename(rel_path)
+                lower_base = base.lower()
+                lower_rel = f"/{rel_path.lower()}"
+                is_readme = lower_base in readme_candidates and "/" not in rel_path
+                is_manifest = base in manifest_names
+                is_signal = (
+                    base in signal_names
+                    or "route" in lower_base
+                    or "router" in lower_base
+                    or "controller" in lower_base
+                    or any(d in lower_rel for d in ("/routes/", "/route/", "/routers/", "/api/", "/controllers/", "/server/"))
+                ) and os.path.splitext(lower_base)[1] in {".py", ".js", ".ts", ".mjs", ".go", ".prisma"}
+                if not (is_readme or is_manifest or is_signal):
+                    continue
+                if read_count >= 45 and not (is_readme or is_manifest):
+                    continue
+                full_path = os.path.join(clone_path, *rel_path.split("/"))
                 if os.path.exists(full_path):
                     try:
                         with open(full_path, "r", encoding="utf-8", errors="ignore") as kf:
-                            file_contents_map[os.path.basename(key_file)] = kf.read(16_384)
+                            file_contents_map[rel_path] = kf.read(50_000 if is_readme else 32_768)
+                            read_count += 1
                     except OSError:
                         pass
 
@@ -425,6 +457,7 @@ def analyze_repo(
             
             gc.collect()
             
+            import os
             process = psutil.Process(os.getpid())
             mem_info = process.memory_info()
             mem_mb = mem_info.rss / 1024 / 1024

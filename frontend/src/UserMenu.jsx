@@ -35,8 +35,7 @@ export default function UserMenu() {
     return (
       <button
         onClick={login}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl font-headline font-bold text-[11px] uppercase tracking-[0.18em] text-white hover:opacity-90 hover:scale-[1.02] transition-all"
-        style={{ background: "linear-gradient(135deg, #a855f7 0%, #800020 100%)" }}
+        className="flex items-center gap-2 px-4 py-2 rounded-full font-headline font-semibold text-[11px] uppercase tracking-[0.16em] bg-zinc-950/30 text-white border border-white/20 backdrop-blur-2xl hover:bg-zinc-950/45 hover:scale-[1.02] transition-all shadow-[0_8px_32px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.28)]"
         id="sign-in-btn"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -62,10 +61,10 @@ export default function UserMenu() {
           <img
             src={user.picture}
             alt={user.name || "User"}
-            className="w-8 h-8 rounded-full border-2 border-accent-purple/30 object-cover"
+            className="w-8 h-8 rounded-full border-2 border-[#fde047]/40 object-cover"
           />
         ) : (
-          <div className="w-8 h-8 rounded-full bg-accent-purple/20 flex items-center justify-center text-accent-purple font-bold text-sm">
+          <div className="w-8 h-8 rounded-full bg-[#fde047]/20 flex items-center justify-center text-[#fde047] font-bold text-sm">
             {(user?.name || "U")[0].toUpperCase()}
           </div>
         )}
@@ -88,7 +87,7 @@ export default function UserMenu() {
               {user?.picture ? (
                 <img src={user.picture} alt={user.name} className="w-10 h-10 rounded-full object-cover" />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-accent-purple/20 flex items-center justify-center text-accent-purple font-bold">
+                <div className="w-10 h-10 rounded-full bg-[#fde047]/20 flex items-center justify-center text-[#fde047] font-bold">
                   {(user?.name || "U")[0].toUpperCase()}
                 </div>
               )}
