@@ -73,6 +73,7 @@ def google_callback(
         picture=user_info.get("picture"),
     )
     if not user:
+        print(f"[auth] ERROR: get_or_create_user returned None (DATABASE_URL set={bool(os.environ.get('DATABASE_URL'))}, user_db_available={user_db.is_available()})")
         return RedirectResponse(url=f"{frontend_url}?auth_error=db_error")
 
     # Issue JWT

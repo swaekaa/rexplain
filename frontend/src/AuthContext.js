@@ -23,6 +23,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
   const initializedRef = useRef(false);
 
   const fetchMe = useCallback(async (jwt) => {
@@ -82,14 +83,25 @@ export function AuthProvider({ children }) {
         }
       }
 
+      // Proactively warm backend (e.g. Render free tier) while user browses page
+      axios.get(`${API_URL}/health`, { timeout: 45000 }).catch(() => {});
+
       setLoading(false);
     })();
   }, [fetchMe]);
 
-  const login = useCallback(() => {
-    // Redirect browser to backend OAuth start
+  const login = useCallback(async () => {
+    if (signingIn) return;
+    setSigningIn(true);
+    try {
+      // Wait for sleeping backend to wake via AJAX before top-level navigation
+      // so Render doesn't show its black "SERVICE WAKING UP" screen.
+      await axios.get(`${API_URL}/health`, { timeout: 65000 });
+    } catch {
+      // Proceed to OAuth redirect even if ping errors
+    }
     window.location.href = `${API_URL}/auth/google`;
-  }, []);
+  }, [signingIn]);
 
   const logout = useCallback(async () => {
     try {
@@ -108,6 +120,7 @@ export function AuthProvider({ children }) {
     user,
     token,
     loading,
+    signingIn,
     isAuthenticated: !!user,
     login,
     logout,

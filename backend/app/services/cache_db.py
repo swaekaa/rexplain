@@ -58,13 +58,22 @@ def _get_engine():
     if _engine is not None:
         return _engine
 
-    db_url = os.environ.get("DATABASE_URL", "")
+    db_url = os.environ.get("DATABASE_URL", "").strip()
     if not db_url:
         raise RuntimeError("DATABASE_URL environment variable is not set")
 
     # Render / Railway export postgres:// — SQLAlchemy 1.4+ needs postgresql://
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql://", 1)
+
+    # External managed Postgres hosts (Neon, Supabase, Render external URLs) require SSL;
+    # internal Render service hostnames have no dot and localhost doesn't use SSL.
+    from urllib.parse import urlparse
+    parsed = urlparse(db_url)
+    host = (parsed.hostname or "").lower()
+    if "." in host and host not in ("localhost", "127.0.0.1") and "sslmode=" not in db_url.lower():
+        sep = "&" if "?" in db_url else "?"
+        db_url = f"{db_url}{sep}sslmode=require"
 
     from sqlalchemy import create_engine  # type: ignore
     _engine = create_engine(
@@ -73,6 +82,7 @@ def _get_engine():
         max_overflow=10,
         pool_pre_ping=True,      # drops stale connections before use
         pool_recycle=300,        # recycle connections every 5 min
+        connect_args={"connect_timeout": 10},
         echo=False,
     )
     return _engine
@@ -325,5 +335,9 @@ def upsert_analysis(
 
 
 def is_available() -> bool:
-    """Return True if the DB was successfully initialised."""
-    return _available
+    """Return True if the DB was successfully initialised (retries lazily on cold start)."""
+    if _available:
+        return True
+    if os.environ.get("DATABASE_URL", "").strip():
+        return init_db()
+    return False
