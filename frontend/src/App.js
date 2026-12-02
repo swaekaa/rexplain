@@ -3,14 +3,11 @@ import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import InteractiveDiagram from "./InteractiveDiagram";
-import VantaBackground from "./VantaBackground";
-import ThemeToggle from "./components/ThemeToggle";
-import Highlighter from "./components/magicui/Highlighter";
+import { HALFTONE_SAMPLES } from "./halftoneSamples";
 import { CodeTypeAnimation } from "./components/ui/code-type-animation";
 import { AnimatedListItem } from "./components/magicui/AnimatedList";
 import AnimatedCircularProgressBar from "./components/magicui/AnimatedCircularProgressBar";
 import ProgressiveBlur from "./components/magicui/ProgressiveBlur";
-import ThemeTransitionOverlay from "./components/ThemeTransitionOverlay";
 import UserMenu from "./UserMenu";
 import WorkspaceSidebar from "./WorkspaceSidebar";
 import { useAuth } from "./AuthContext";
@@ -116,7 +113,7 @@ function FilePreviewModal({ repoUrl, filePath, onClose }) {
 }
 
 // ─── Commit Graph ────────────────────────────────────────────────────────────
-function CommitGraph({ commits, theme }) {
+function CommitGraph({ commits }) {
   if (!commits || commits.length === 0) return null;
 
   // Use only the latest 30 commits (most recent activity)
@@ -140,11 +137,10 @@ function CommitGraph({ commits, theme }) {
 
   if (data.length === 0) return null;
 
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const tooltipBg = isDark ? '#1e1e2e' : '#ffffff';
-  const tooltipBorder = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-  const tooltipText = isDark ? '#f0f0f5' : '#111827';
-  const axisColor = isDark ? '#374151' : '#d1d5db';
+  const tooltipBg = '#141419';
+  const tooltipBorder = 'rgba(255,255,255,0.10)';
+  const tooltipText = '#f4f4f5';
+  const axisColor = '#52525b';
 
   return (
     <div className="h-[220px] w-full mt-2">
@@ -153,11 +149,11 @@ function CommitGraph({ commits, theme }) {
           <XAxis dataKey="date" stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} interval="preserveStartEnd" />
           <YAxis stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} allowDecimals={false} />
           <Tooltip
-            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}
-            itemStyle={{ color: "#a855f7" }}
+            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.35)' }}
+            itemStyle={{ color: "#e4e4e7" }}
             formatter={(val) => [val, 'Commits']}
           />
-          <Line type="monotone" dataKey="count" stroke="#a855f7" strokeWidth={2.5} dot={{ r: 3, fill: "#a855f7" }} activeDot={{ r: 5, fill: "#a855f7" }} />
+          <Line type="monotone" dataKey="count" stroke="#e4e4e7" strokeWidth={2} dot={{ r: 3, fill: "#e4e4e7" }} activeDot={{ r: 5, fill: "#ffffff" }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -165,17 +161,16 @@ function CommitGraph({ commits, theme }) {
 }
 
 // ─── File Types Graph ────────────────────────────────────────────────────────
-function FileTypesGraph({ langs, theme }) {
+function FileTypesGraph({ langs }) {
   if (!langs || langs.length === 0) return null;
 
   const data = langs.map(([ext, count]) => ({ ext, count }));
 
-  const isDark = theme === 'dark';
-  const tooltipBg = isDark ? '#1e1e2e' : '#ffffff';
-  const tooltipBorder = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
-  const tooltipText = isDark ? '#f0f0f5' : '#111827';
-  const axisColor = isDark ? '#4b5563' : '#a3a3a3';
-  const cursorFill = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+  const tooltipBg = '#141419';
+  const tooltipBorder = 'rgba(255,255,255,0.10)';
+  const tooltipText = '#f4f4f5';
+  const axisColor = '#52525b';
+  const cursorFill = 'rgba(255,255,255,0.04)';
 
   return (
     <div className="h-[200px] w-full mt-2">
@@ -185,270 +180,492 @@ function FileTypesGraph({ langs, theme }) {
           <YAxis stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <Tooltip
             contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, color: tooltipText, fontSize: 12 }}
-            itemStyle={{ color: "#a855f7" }}
+            itemStyle={{ color: "#e4e4e7" }}
             cursor={{ fill: cursorFill }}
           />
-          <Bar dataKey="count" fill="#a855f7" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="count" fill="#e4e4e7" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-// ─── Landing Page ──────────────────────────────────────────────────────────
-function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, theme, toggleTheme, healthStatus, overlayRef, workspaceProps }) {
-  const handleKey = (e) => { if (e.key === "Enter") onAnalyze(); };
+// ─── Halftone Sample Preview Switcher (temporary until final choice) ────────
+function HalftoneSamplePicker({ activeIndex, setActiveIndex }) {
+  const [expanded, setExpanded] = useState(false);
+  const current = HALFTONE_SAMPLES[activeIndex] || HALFTONE_SAMPLES[0];
+
+  const prev = () => setActiveIndex((i) => (i - 1 + HALFTONE_SAMPLES.length) % HALFTONE_SAMPLES.length);
+  const next = () => setActiveIndex((i) => (i + 1) % HALFTONE_SAMPLES.length);
+
   return (
-    <div className="text-on-background font-body selection:bg-accent-purple/20 selection:text-primary antialiased min-h-[100dvh] relative" style={{ background: 'transparent' }}>
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-4 md:py-6 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="flex items-center gap-4 md:gap-12">
-          <div className="flex items-center">
-            <img src="/logo.png" alt="RExplain" className="h-8 md:h-10 object-contain" />
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)]">
+      {expanded && (
+        <div className="w-[340px] sm:w-[440px] max-h-[62vh] overflow-y-auto scroll-hide rounded-2xl border border-white/15 bg-zinc-950/95 backdrop-blur-xl p-3 shadow-[0_24px_64px_rgba(0,0,0,0.8)]">
+          <div className="flex items-center justify-between px-1 pb-2.5 mb-2.5 border-b border-white/10">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400">Halftone Backgrounds</p>
+              <p className="text-xs text-zinc-200 font-medium">Select a sample to preview on the landing page</p>
+            </div>
+            <button
+              onClick={() => setExpanded(false)}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              aria-label="Close sample picker"
+            >
+              <span className="material-symbols-outlined !text-base">close</span>
+            </button>
           </div>
-          <nav className="hidden md:flex items-center gap-8 font-['Manrope'] text-sm tracking-tight font-semibold text-secondary">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {HALFTONE_SAMPLES.map((sample, idx) => {
+              const selected = idx === activeIndex;
+              return (
+                <button
+                  key={sample.id}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`group relative rounded-xl overflow-hidden border text-left transition-all ${
+                    selected
+                      ? "border-white ring-2 ring-white/40 scale-[1.02]"
+                      : "border-white/10 hover:border-white/40 opacity-80 hover:opacity-100"
+                  }`}
+                >
+                  <div className="aspect-video w-full bg-zinc-900 overflow-hidden">
+                    <img
+                      src={sample.src}
+                      alt={sample.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div className="px-2 py-1.5 bg-zinc-950/90">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[10px] font-bold text-white">#{sample.id}</span>
+                      <span
+                        className="w-2 h-2 rounded-full flex-shrink-0"
+                        style={{ backgroundColor: sample.accent }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-zinc-400 truncate">{sample.title}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/85 backdrop-blur-xl p-1.5 pl-3 shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          className="flex items-center gap-2.5 text-left pr-2 hover:opacity-90 transition-opacity"
+          title="Open all 20 halftone samples"
+        >
+          <img
+            src={current.src}
+            alt={current.title}
+            className="w-8 h-5 rounded object-cover border border-white/20"
+          />
+          <div className="leading-tight">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10px] font-bold text-white">#{current.id}</span>
+              <span className="text-[11px] font-medium text-zinc-200 max-w-[130px] truncate">{current.title}</span>
+            </div>
+            <span className="block text-[9px] text-zinc-400">{current.palette} · 20 samples</span>
+          </div>
+        </button>
+
+        <div className="flex items-center gap-1 border-l border-white/10 pl-1.5">
+          <button
+            onClick={prev}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label="Previous background"
+          >
+            <span className="material-symbols-outlined !text-base">chevron_left</span>
+          </button>
+          <button
+            onClick={next}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label="Next background"
+          >
+            <span className="material-symbols-outlined !text-base">chevron_right</span>
+          </button>
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="px-2.5 h-7 rounded-full bg-white text-zinc-950 font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-zinc-200 transition-colors"
+          >
+            {expanded ? "Hide" : "All 20"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Landing Page ──────────────────────────────────────────────────────────
+function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps }) {
+  const [sampleIndex, setSampleIndex] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = parseInt(params.get("sample"), 10);
+      if (!isNaN(q) && q >= 1 && q <= HALFTONE_SAMPLES.length) return q - 1;
+    } catch (_) {}
+    return 6; // Default preview: #07 Athena Helmeted Profile
+  });
+
+  const activeSample = HALFTONE_SAMPLES[sampleIndex] || HALFTONE_SAMPLES[0];
+  const handleKey = (e) => { if (e.key === "Enter") onAnalyze(); };
+
+  const quickRepos = ["facebook/react", "tiangolo/fastapi", "vercel/next.js"];
+
+  return (
+    <div className="min-h-[100dvh] bg-[#09090b] text-zinc-100 font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden">
+      {/* Minimal Floating Header */}
+      <header className="fixed top-0 left-0 w-full z-40 flex justify-between items-center px-5 md:px-10 py-4 backdrop-blur-md border-b border-white/10 bg-zinc-950/45">
+        <div className="flex items-center gap-6 md:gap-10">
+          <div className="flex items-center gap-3">
+            <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
+            <span className="font-headline font-bold tracking-tight text-sm md:text-base text-white">RExplain</span>
+          </div>
+          <nav className="hidden md:flex items-center gap-7 font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-400">
+            <a href="#capabilities" className="hover:text-white transition-colors">Capabilities</a>
+            <a href="#workflows" className="hover:text-white transition-colors">Workflows</a>
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <ThemeToggle theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} />
           <UserMenu />
         </div>
       </header>
 
-      <main className="pt-32 md:pt-40 flex flex-col items-center justify-center px-4 md:px-6 relative z-10 overflow-hidden">
-        <div className="w-full max-w-5xl text-center mb-12 md:mb-16 relative z-10 flex flex-col items-center">
-          <div className="mb-8 inline-flex items-center gap-2 px-3 py-1">
+      {/* Hero Section with Full-Bleed Halftone Canvas */}
+      <section className="relative min-h-[92dvh] flex flex-col items-center justify-center px-4 md:px-8 pt-28 pb-20 overflow-hidden">
+        {/* Background Halftone Image */}
+        <div aria-hidden="true" className="absolute inset-0 z-0">
+          <img
+            key={activeSample.id}
+            src={activeSample.src}
+            alt=""
+            className="w-full h-full object-cover object-center transition-opacity duration-500 scale-[1.01]"
+          />
+          {/* Balanced editorial scrim: preserves halftone dot texture while ensuring crisp text contrast */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 78% 60% at 50% 42%, rgba(9,9,11,0.52) 0%, rgba(9,9,11,0.72) 65%, rgba(9,9,11,0.92) 100%)",
+            }}
+          />
+          <div
+            className="absolute inset-x-0 bottom-0 h-44"
+            style={{
+              background: "linear-gradient(to bottom, transparent 0%, #09090b 100%)",
+            }}
+          />
+        </div>
+
+        {/* Hero Foreground */}
+        <div className="w-full max-w-4xl mx-auto text-center relative z-10 flex flex-col items-center">
+          <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-zinc-950/60 backdrop-blur-md mb-8 animate-reveal-up">
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: activeSample.accent }}
+            />
+            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-200">
+              Architectural Codebase Intelligence
+            </span>
           </div>
 
           <CodeTypeAnimation
             as="h1"
             text="RExplain"
-            className="mb-4 md:mb-6 leading-[0.95] tracking-tighter cursor-default font-normal text-primary drop-shadow-md"
+            className="mb-5 leading-[0.92] tracking-tighter cursor-default font-medium text-white drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)]"
             style={{
-              fontSize: "clamp(4.5rem, 14vw, 10rem)",
+              fontSize: "clamp(4.25rem, 13vw, 9.25rem)",
             }}
           />
 
-          <p className="font-headline font-extrabold text-primary mb-6 md:mb-8 leading-[1.05] tracking-tight animate-reveal-up" style={{ fontSize: "clamp(2rem, 5vw, 3.5rem)", animationDelay: '0.2s' }}>
-            Unfold the complexity of any GitHub repository<br />with{" "}
-            <Highlighter color="rgba(168,85,247,0.2)" delay={1600}>
-              <span className="italic font-light text-primary">clarity{" "}</span>
-            </Highlighter>
+          <p
+            className="font-headline font-bold text-zinc-100 max-w-3xl mb-10 leading-[1.12] tracking-tight animate-reveal-up drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]"
+            style={{ fontSize: "clamp(1.65rem, 3.8vw, 2.9rem)", animationDelay: "0.18s" }}
+          >
+            Unfold any GitHub repository with{" "}
+            <span className="font-serif-editorial italic font-normal text-[1.15em] text-white underline decoration-white/30 underline-offset-8">
+              clarity
+            </span>{" "}
             and{" "}
-            <Highlighter color="rgba(128,0,32,0.2)" delay={1900}>
-              <span style={{ color: 'var(--accent-burgundy)' }}>intent.</span>
-            </Highlighter>
+            <span
+              className="font-serif-editorial italic font-normal text-[1.15em]"
+              style={{ color: activeSample.accent }}
+            >
+              intent.
+            </span>
           </p>
 
-
-        </div>
-
-        <div className="w-full max-w-3xl relative group mb-16 md:mb-32 animate-reveal-up z-10" style={{ animationDelay: '0.4s' }}>
-          <div className="search-input-container hero-search-box relative flex flex-col md:flex-row items-center backdrop-blur-md rounded-[28px] md:rounded-2xl p-2 md:pl-8 gap-2 md:gap-0 z-10 transition-all duration-300">
-            
-            <div className="flex w-full items-center pl-4 md:pl-0">
-              <span className="font-body text-base md:text-lg whitespace-nowrap hidden sm:inline" style={{ color: 'var(--text-tertiary)' }}>github.com/</span>
-              <input
-                className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-body text-base md:text-lg py-4 pl-1"
-                style={{ color: 'var(--text-primary)' }}
-                placeholder="username/repo_name"
-                type="text"
-                value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
-                onChange={e => {
-                  let val = e.target.value;
-                  val = val.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
-                  setRepoUrl(val);
-                }}
-                onKeyDown={handleKey}
-                disabled={loading}
-              />
-            </div>
-            <button
-              className="w-full md:w-auto md:ml-4 text-white px-8 py-3.5 rounded-[20px] md:rounded-xl font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:opacity-90 hover:scale-[1.02] transition-all flex items-center justify-center gap-2 disabled:opacity-50 drop-shadow-md"
-              style={{ background: 'linear-gradient(135deg, #a855f7 0%, #800020 100%)' }}
-              onClick={() => onAnalyze()}
-              disabled={loading || !repoUrl.trim()}
-            >
-              <span>Explain</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </button>
-          </div>
-          {error && (
-            <div className="mt-6 p-4 rounded-xl text-red-500 text-sm font-body border border-red-500/20 bg-red-500/5 text-center">
-              ⚠️ {error}
-            </div>
-          )}
-
-          {workspaceProps?.repositories?.length > 0 && (
-            <div className="mt-8 flex flex-col items-center animate-reveal-up w-full" style={{ animationDelay: '0.5s' }}>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-secondary/60 font-bold mb-4">Recent Repositories</span>
-              <div className="flex flex-wrap justify-center gap-3 max-w-2xl">
-                {workspaceProps.repositories.slice(0, 6).map(repo => {
-                  const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
-                  const name = parts[parts.length - 1] || repo.repo_url;
-                  return (
-                    <button
-                      key={repo.id}
-                      onClick={() => {
-                        setRepoUrl(repo.repo_url);
-                        onAnalyze(repo.repo_url);
-                      }}
-                      className="px-4 py-2 rounded-2xl bg-surface/80 border border-outline/50 hover:border-primary/30 hover:bg-surface text-primary/80 hover:text-primary transition-all text-xs font-semibold flex items-center gap-2 shadow-sm"
-                    >
-                      <span className="material-symbols-outlined text-[14px] opacity-70">history</span>
-                      {name}
-                    </button>
-                  );
-                })}
+          {/* Search Bar */}
+          <div
+            className="w-full max-w-2xl relative animate-reveal-up"
+            style={{ animationDelay: "0.32s" }}
+          >
+            <div className="hero-search-box relative flex flex-col sm:flex-row items-center rounded-2xl p-2 sm:pl-6 gap-2 sm:gap-0">
+              <div className="flex w-full items-center pl-3 sm:pl-0">
+                <span className="font-mono text-sm md:text-base whitespace-nowrap text-zinc-400 hidden sm:inline">
+                  github.com/
+                </span>
+                <input
+                  className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3.5 pl-1 text-white placeholder:text-zinc-500"
+                  placeholder="username/repository"
+                  type="text"
+                  value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
+                  onChange={e => {
+                    let val = e.target.value;
+                    val = val.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '');
+                    setRepoUrl(val);
+                  }}
+                  onKeyDown={handleKey}
+                  disabled={loading}
+                />
               </div>
+              <button
+                className="w-full sm:w-auto sm:ml-3 bg-white text-zinc-950 px-7 py-3.5 rounded-xl font-headline font-bold text-[11px] uppercase tracking-[0.2em] hover:bg-zinc-200 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-40 flex-shrink-0"
+                onClick={() => onAnalyze()}
+                disabled={loading || !repoUrl.trim()}
+              >
+                <span>Explain</span>
+                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </button>
             </div>
-          )}
 
+            {error && (
+              <div className="mt-5 p-3.5 rounded-xl text-red-300 text-sm font-body border border-red-400/25 bg-red-950/60 backdrop-blur-md text-center">
+                ⚠️ {error}
+              </div>
+            )}
+
+            {/* Quick Example Chips */}
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400 mr-1">
+                Try:
+              </span>
+              {quickRepos.map((sampleRepo) => (
+                <button
+                  key={sampleRepo}
+                  type="button"
+                  onClick={() => {
+                    setRepoUrl(sampleRepo);
+                    onAnalyze(sampleRepo);
+                  }}
+                  className="px-3 py-1 rounded-full border border-white/15 bg-zinc-950/60 hover:bg-white/15 hover:border-white/30 text-zinc-200 font-mono text-[11px] transition-all backdrop-blur-md"
+                >
+                  {sampleRepo}
+                </button>
+              ))}
+            </div>
+
+            {workspaceProps?.repositories?.length > 0 && (
+              <div className="mt-8 flex flex-col items-center animate-reveal-up w-full" style={{ animationDelay: "0.45s" }}>
+                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-400 mb-3">
+                  Recent Repositories
+                </span>
+                <div className="flex flex-wrap justify-center gap-2.5 max-w-2xl">
+                  {workspaceProps.repositories.slice(0, 6).map(repo => {
+                    const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
+                    const name = parts[parts.length - 1] || repo.repo_url;
+                    return (
+                      <button
+                        key={repo.id}
+                        onClick={() => {
+                          setRepoUrl(repo.repo_url);
+                          onAnalyze(repo.repo_url);
+                        }}
+                        className="px-3.5 py-1.5 rounded-full bg-zinc-950/75 border border-white/15 hover:border-white/35 text-zinc-200 hover:text-white transition-all text-xs font-medium flex items-center gap-1.5 backdrop-blur-md"
+                      >
+                        <span className="material-symbols-outlined text-[14px] opacity-70">history</span>
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Capabilities Bento Grid */}
+      <section id="capabilities" className="w-full max-w-6xl mx-auto px-4 md:px-6 pt-12 pb-24 relative z-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4 border-b border-white/10 pb-6">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-400 block mb-2">
+              01 / Capabilities
+            </span>
+            <h2 className="font-headline text-3xl md:text-4xl font-bold tracking-tight text-white">
+              From raw tree to living architecture
+            </h2>
+          </div>
+          <p className="text-sm text-zinc-400 max-w-sm font-light">
+            Static scanning, framework detection, interactive tier diagrams, and grounded codebase Q&A.
+          </p>
         </div>
 
-        {/* Feature Grid */}
-        <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10 px-4 mb-20 md:mb-32">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <AnimatedListItem delay={0}>
-            <div className="liquid-glass p-6 md:p-8 rounded-[2rem] flex flex-col justify-between h-auto md:h-80 group gap-6 md:gap-0 relative overflow-hidden transition-all duration-300">
-              <div className="flex justify-between items-start z-10">
-                <div>
-                  <span className="text-[9px] uppercase tracking-[0.3em] font-bold mb-2 block" style={{ color: 'var(--accent-burgundy)' }}>System Intelligence</span>
-                  <h3 className="font-headline text-2xl md:text-3xl font-bold text-primary leading-tight">Instant Architecture<br />Mapping</h3>
-                </div>
+            <div className="liquid-glass p-7 rounded-2xl flex flex-col justify-between h-auto md:h-72 group">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400">
+                  System Intelligence
+                </span>
+                <span className="material-symbols-outlined text-zinc-500 group-hover:text-white transition-colors">
+                  account_tree
+                </span>
               </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light z-10 max-w-[85%] mt-4 md:mt-0">Visualize the skeleton of your project. We parse every connection, dependency, and flow to generate a living map of your codebase.</p>
+              <div className="mt-6 md:mt-0">
+                <h3 className="font-headline text-2xl font-bold text-white leading-tight mb-3">
+                  Instant Architecture Mapping
+                </h3>
+                <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
+                  Visualize the skeleton of your project. We parse modules, API routes, and dependencies into an interactive map.
+                </p>
+              </div>
             </div>
           </AnimatedListItem>
 
-          <AnimatedListItem delay={100}>
-            <div className="liquid-glass p-6 md:p-8 rounded-[2rem] flex flex-col justify-between h-auto md:h-80 group gap-6 md:gap-0 relative overflow-hidden transition-all duration-300">
-              <div className="flex justify-between items-start z-10">
-                <div>
-                  <span className="text-[9px] uppercase tracking-[0.3em] text-accent-purple font-bold mb-2 block">Cognitive Parsing</span>
-                  <h3 className="font-headline text-2xl md:text-3xl font-bold text-primary leading-tight">Deep Semantics</h3>
-                </div>
+          <AnimatedListItem delay={90}>
+            <div className="liquid-glass p-7 rounded-2xl flex flex-col justify-between h-auto md:h-72 group">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400">
+                  Cognitive Parsing
+                </span>
+                <span className="material-symbols-outlined text-zinc-500 group-hover:text-white transition-colors">
+                  neurology
+                </span>
               </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light z-10 max-w-[85%] mt-4 md:mt-0">Beyond syntax. RExplain understands the developer's intent, surfacing the "why" behind the logic patterns and structural choices.</p>
+              <div className="mt-6 md:mt-0">
+                <h3 className="font-headline text-2xl font-bold text-white leading-tight mb-3">
+                  Deep Semantics
+                </h3>
+                <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
+                  Beyond syntax. RExplain surfaces the engineering intent behind folder structures, entry points, and data flow.
+                </p>
+              </div>
             </div>
           </AnimatedListItem>
 
-          <AnimatedListItem delay={200}>
-            <div className="liquid-glass p-6 md:p-8 rounded-[2rem] flex flex-col justify-between h-auto md:h-80 group gap-6 md:gap-0 relative overflow-hidden transition-all duration-300">
-              <div className="flex justify-between items-start z-10">
-                <div>
-                  <span className="text-[9px] uppercase tracking-[0.3em] font-bold mb-2 block" style={{ color: 'var(--text-tertiary)' }}>Zero Config</span>
-                  <h3 className="font-headline text-2xl md:text-3xl font-bold text-primary leading-tight">Instant Access</h3>
-                </div>
+          <AnimatedListItem delay={180}>
+            <div className="liquid-glass p-7 rounded-2xl flex flex-col justify-between h-auto md:h-72 group">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400">
+                  Zero Config
+                </span>
+                <span className="material-symbols-outlined text-zinc-500 group-hover:text-white transition-colors">
+                  bolt
+                </span>
               </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light z-10 max-w-[85%] mt-4 md:mt-0">Paste a URL and explore. No installation, no complex setup required. Just immediate architectural insight.</p>
+              <div className="mt-6 md:mt-0">
+                <h3 className="font-headline text-2xl font-bold text-white leading-tight mb-3">
+                  Instant Access
+                </h3>
+                <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
+                  Paste any public GitHub URL and explore immediately. No local clone, no CLI setup, no indexing wait.
+                </p>
+              </div>
             </div>
           </AnimatedListItem>
         </div>
+      </section>
 
-        {/* Fun Use Cases Section */}
-        <div className="w-full max-w-6xl mt-12 md:mt-20 mb-20 md:mb-32 relative z-10 px-4 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-          <div className="text-center mb-16 relative z-10">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] mb-4 block" style={{ color: '#800020' }}>Why RExplain</span>
-            <h2 className="font-headline text-3xl md:text-5xl font-extrabold text-primary mb-6">Built for every dev workflow</h2>
-            <p className="text-secondary/80 font-body text-base md:text-lg">One URL. Instant architectural clarity no setup, no noise.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Bluff */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(168,85,247,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.6s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-accent-purple/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-accent-purple">psychology_alt</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The "I Totally Read the Codebase" Bluff</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Drop a 50k-line repo into RExplain and instantly act like you've studied it for weeks. Become the 10x engineer on day one.</p>
-            </div>
-            {/* Spaghetti */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(128,0,32,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.7s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'linear-gradient(135deg, rgba(128,0,32,0.04), rgba(128,0,32,0.08))' }}></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(128,0,32,0.1)' }}>
-                  <span className="material-symbols-outlined" style={{ color: '#800020' }}>route</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The Spaghetti Code Autopsy</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Untangle that open-source project where 40 files import each other. RExplain is your X-Ray machine for pasta code.</p>
-            </div>
-            {/* Roast */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(239,68,68,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.8s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-red-500">local_fire_department</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">"Roast My Architecture"</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Paste your friend's repo and instantly ask the AI to find their most questionable architectural decisions. Absolute chaos ensues.</p>
-            </div>
-            {/* Vibe Coded */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(74,222,128,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '0.9s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-green-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-green-400/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-green-400">quiz</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The "Vibe Coded" Interview Panic</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">You just vibe-coded an entire project with AI, and now the interviewer is grilling you on it. Paste it in and let RExplain save your career.</p>
-            </div>
-            {/* Hackathon */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(250,204,21,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '1.0s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 to-yellow-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-yellow-400/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-yellow-400">local_pizza</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">The 3 AM Hackathon Savior</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">When nobody has the brain cells left to read a library's source code at 3 AM. Throw it in and beg the AI to explain the WebSockets.</p>
-            </div>
-            {/* Tourism */}
-            <div className="liquid-glass p-6 rounded-[2rem] flex flex-col relative overflow-hidden hover:shadow-[0_8px_32px_rgba(96,165,250,0.1)] transition-all duration-500 animate-reveal-up group" style={{ animationDelay: '1.1s', animationFillMode: 'both', border: '1px solid rgba(0,0,0,0.06)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="flex items-center gap-4 mb-4 relative z-10">
-                <div className="w-10 h-10 rounded-full bg-blue-400/10 flex items-center justify-center flex-shrink-0">
-                  <span className="material-symbols-outlined text-blue-400">flight_takeoff</span>
-                </div>
-                <h3 className="font-headline text-lg font-bold text-primary leading-tight">Architectural Tourism</h3>
-              </div>
-              <p className="font-body text-sm text-secondary leading-relaxed font-light relative z-10">Take a VIP helicopter tour over React or FastAPI's architecture without actually reading 100,000 lines of code.</p>
-            </div>
-          </div>
+      {/* Workflows Section */}
+      <section id="workflows" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-28 relative z-10">
+        <div className="text-center mb-14">
+          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-zinc-400 mb-3 block">
+            02 / Workflows
+          </span>
+          <h2 className="font-headline text-3xl md:text-5xl font-extrabold text-white tracking-tight mb-4">
+            Built for every dev workflow
+          </h2>
+          <p className="text-zinc-400 font-body text-base md:text-lg max-w-xl mx-auto font-light">
+            One URL. Instant architectural clarity — no setup, no noise.
+          </p>
         </div>
 
-      </main>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[
+            {
+              icon: "psychology_alt",
+              title: 'The "I Totally Read the Codebase" Bluff',
+              desc: "Drop a 50k-line repo into RExplain and grasp the full mental model in seconds. Ramp up on day one.",
+            },
+            {
+              icon: "route",
+              title: "The Spaghetti Code Autopsy",
+              desc: "Untangle that open-source project where 40 files import each other. Your X-ray machine for complex dependencies.",
+            },
+            {
+              icon: "local_fire_department",
+              title: '"Roast My Architecture"',
+              desc: "Paste any repo and ask the grounded codebase assistant to audit structure, coupling, and design trade-offs.",
+            },
+            {
+              icon: "quiz",
+              title: 'The "Vibe Coded" Interview Prep',
+              desc: "Shipped fast with AI and need to explain every layer? Trace routes, models, and entry points effortlessly.",
+            },
+            {
+              icon: "local_pizza",
+              title: "The 3 AM Hackathon Savior",
+              desc: "When nobody wants to dig through an unfamiliar library's internals at 3 AM. Ask directly with source citations.",
+            },
+            {
+              icon: "flight_takeoff",
+              title: "Architectural Tourism",
+              desc: "Take a high-altitude tour over React or FastAPI's architecture without reading 100,000 lines by hand.",
+            },
+          ].map((item) => (
+            <div
+              key={item.title}
+              className="liquid-glass p-6 rounded-2xl flex flex-col group"
+            >
+              <div className="flex items-center gap-3.5 mb-4">
+                <div className="w-9 h-9 rounded-full border border-white/15 bg-white/5 flex items-center justify-center flex-shrink-0 group-hover:bg-white group-hover:text-zinc-950 transition-colors">
+                  <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
+                </div>
+                <h3 className="font-headline text-base font-bold text-white leading-snug">
+                  {item.title}
+                </h3>
+              </div>
+              <p className="font-body text-sm text-zinc-400 leading-relaxed font-light">
+                {item.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <footer className="relative z-10 backdrop-blur-sm border-t" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 py-12 px-8">
+      <footer className="relative z-10 border-t border-white/10 bg-zinc-950/80 backdrop-blur-sm">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6 py-10 px-6">
           <div className="flex items-center gap-6">
-            <span className="text-lg font-extrabold tracking-tighter font-headline text-primary">RExplain</span>
+            <span className="text-base font-extrabold tracking-tight font-headline text-white">RExplain</span>
             <a
               href="https://github.com/swaekaa/rexplain"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-body text-[10px] font-bold uppercase tracking-[0.2em] text-secondary hover:text-primary transition-colors flex items-center gap-1"
+              className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400 hover:text-white transition-colors flex items-center gap-1"
             >
               GitHub
               <span className="material-symbols-outlined !text-[12px]">open_in_new</span>
             </a>
           </div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-secondary/60">
-            © 2026 RExplain AI. Architectural Intelligence.
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+            © 2026 RExplain AI · Architectural Intelligence
           </div>
         </div>
       </footer>
+
+      {/* Temporary Sample Switcher for selecting 1 of the 20 halftone backgrounds */}
+      <HalftoneSamplePicker activeIndex={sampleIndex} setActiveIndex={setSampleIndex} />
     </div>
   );
 }
 
 // ─── Loading State ──────────────────────────────────────────────────────────
-function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
+function LoadingState({ repoUrl }) {
   const [waking, setWaking] = useState(false);
 
   useEffect(() => {
@@ -459,8 +676,8 @@ function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
 
   const repoName = repoUrl ? repoUrl.split("/").slice(-2).join("/") : "repository";
   return (
-    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col" style={{ background: 'transparent' }}>
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-sm md:backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
+    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-[#09090b]">
+      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
         <div className="flex items-center gap-4 md:gap-8">
           <div className="flex items-center">
             <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
@@ -470,7 +687,6 @@ function LoadingState({ repoUrl, theme, toggleTheme, overlayRef }) {
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <ThemeToggle theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} />
           <UserMenu />
         </div>
       </header>
@@ -899,7 +1115,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
 // ─── Analysis View — Split Screen ───────────────────────────────────────────
 
-function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef, workspaceProps, analyze, setRepoUrl }) {
+function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl }) {
   const { isAuthenticated } = useAuth();
   const {
     repositories, threads, currentThreadId, loadingThreads,
@@ -964,8 +1180,8 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
   useEffect(() => { if (!isMobile) setChatOpen(false); }, [isMobile]);
 
   return (
-    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col" style={{ background: 'transparent' }}>
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-sm md:backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
+    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-[#09090b]">
+      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 md:px-8 py-3 md:py-4 backdrop-blur-md border-b" style={{ background: 'var(--nav-bg)', borderColor: 'var(--nav-border)' }}>
         <div className="flex items-center gap-4 md:gap-8">
           <div className="flex items-center">
             <img src="/logo.png" alt="RExplain" className="h-7 md:h-8 object-contain" />
@@ -975,8 +1191,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
           </nav>
         </div>
         <div className="flex items-center gap-3 md:gap-4">
-          <button onClick={onReset} className="px-4 md:px-5 py-2 text-[10px] md:text-xs font-bold uppercase tracking-widest hover:text-accent-purple transition-colors duration-200 text-primary border border-outline md:border-none rounded-lg md:rounded-none bg-primary/5 md:bg-transparent active:scale-95">New Analysis</button>
-          <ThemeToggle theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} />
+          <button onClick={onReset} className="px-4 md:px-5 py-2 text-[10px] md:text-xs font-bold uppercase tracking-widest hover:text-white transition-colors duration-200 text-zinc-300 border border-outline md:border-none rounded-lg md:rounded-none bg-primary/5 md:bg-transparent active:scale-95">New Analysis</button>
           <UserMenu />
         </div>
       </header>
@@ -1070,7 +1285,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
               <section className="mb-12 animate-reveal-up" style={{ animationDelay: '0.2s' }}>
                 <SectionHeader label="File Distribution" />
                 <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
-                  <FileTypesGraph langs={langs} theme={theme} />
+                  <FileTypesGraph langs={langs} />
                 </div>
               </section>
             )}
@@ -1080,7 +1295,7 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
               <SectionHeader label="Commit Activity" />
               <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
                 {commits && commits.length > 0 ? (
-                  <CommitGraph commits={commits} theme={theme} />
+                  <CommitGraph commits={commits} />
                 ) : (
                   <div className="flex flex-col items-center gap-2 py-8 opacity-50">
                     <span className="material-symbols-outlined text-3xl text-secondary">commit</span>
@@ -1142,7 +1357,6 @@ function AnalysisView({ result, repoUrl, onReset, theme, toggleTheme, overlayRef
                     graphData={result.interactive_graph}
                     fallbackData={result}
                     onFileClick={(filePath) => setPreviewFile(filePath)}
-                    theme={theme}
                   />
                 </div>
               ) : (
@@ -1366,59 +1580,24 @@ export default function App() {
   const { token, isAuthenticated } = useAuth();
   const workspace = useWorkspace();
 
-  const [healthStatus, setHealthStatus] = useState("Checking backend...");
-
   useEffect(() => {
     (async () => {
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const res = await axios.get(`${API_URL}/health`, { timeout: 8000 });
-          if (res.data.status === "ok") {
-            setHealthStatus("Backend connected");
-            return;
-          }
+          if (res.data.status === "ok") return;
         } catch (_) {
           if (attempt < 2) await new Promise(r => setTimeout(r, 3000));
         }
       }
-      setHealthStatus("Backend offline");
     })();
   }, []);
-
-  const [theme, setTheme] = useState(() => {
-    try {
-      const stored = localStorage.getItem("theme");
-      if (stored) return stored;
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    } catch (_) { return "light"; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem("theme", theme); } catch (_) {}
-    document.documentElement.setAttribute("data-theme", theme);
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [theme]);
-  const toggleTheme = () => setTheme(t => {
-    const next = t === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    if (next === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-    return next;
-  });
 
   const [repoUrl, setRepoUrl] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [isAnalyzingInBackground, setIsAnalyzingInBackground] = useState(false);
   const [error, setError] = useState(null);
-
-  const overlayRef = useRef(null);
 
   const analyze = async (urlToAnalyze = repoUrl, targetThreadId = null) => {
     if (typeof urlToAnalyze !== "string") {
@@ -1517,13 +1696,12 @@ export default function App() {
 
   return (
     <>
-      <ThemeTransitionOverlay ref={overlayRef} />
       {loading ? (
-        <><VantaBackground subtle /><LoadingState repoUrl={repoUrl} theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} /></>
+        <LoadingState repoUrl={repoUrl} />
       ) : result ? (
-        <><VantaBackground subtle /><AnalysisView result={result} repoUrl={repoUrl} onReset={reset} theme={theme} toggleTheme={toggleTheme} overlayRef={overlayRef} workspaceProps={enhancedWorkspace} analyze={analyze} setRepoUrl={setRepoUrl} /></>
+        <AnalysisView result={result} repoUrl={repoUrl} onReset={reset} workspaceProps={enhancedWorkspace} analyze={analyze} setRepoUrl={setRepoUrl} />
       ) : (
-        <><VantaBackground /><LandingPage repoUrl={repoUrl} setRepoUrl={setRepoUrl} onAnalyze={analyze} loading={loading} error={error} theme={theme} toggleTheme={toggleTheme} healthStatus={healthStatus} overlayRef={overlayRef} workspaceProps={enhancedWorkspace} /></>
+        <LandingPage repoUrl={repoUrl} setRepoUrl={setRepoUrl} onAnalyze={analyze} loading={loading} error={error} workspaceProps={enhancedWorkspace} />
       )}
     </>
   );

@@ -5,34 +5,16 @@
   <meta charset="utf-8" />
   <link rel="icon" href="%PUBLIC_URL%/logo.png" type="image/png" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f3f3f1" />
+  <meta name="theme-color" content="#09090b" />
   <meta name="description"
     content="RExplain — Instantly understand any GitHub repository. Architecture, stack, and structure at a glance." />
   <title>RExplain</title>
-
-  <!-- ══ Anti-flicker: apply theme BEFORE first paint ══════════════════════ -->
-  <!-- This script runs synchronously so there is zero FOUC on load/refresh  -->
-  <script>
-    (function () {
-      try {
-        var stored = localStorage.getItem('theme');
-        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var theme = stored || (prefersDark ? 'dark' : 'light');
-        document.documentElement.setAttribute('data-theme', theme);
-        if (theme === 'dark') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-      } catch (e) {}
-    })();
-  </script>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Manrope:wght@200..800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@100..900&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@200..800&display=swap"
     rel="stylesheet" />
   <link
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
@@ -42,19 +24,19 @@
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script>
     tailwind.config = {
-      darkMode: ["selector", "[data-theme='dark']"],
       theme: {
         extend: {
           "colors": {
             "primary": "var(--text-primary)",
+            "surface": "var(--bg-surface)",
             "surface-container-lowest": "var(--bg-surface)",
-            "tertiary": "#a855f7",
-            "accent-burgundy": "var(--accent-burgundy)",
+            "tertiary": "#e4e4e7",
+            "accent-purple": "#a855f7",
+            "accent-burgundy": "#c0365c",
             "background": "var(--bg-page)",
             "on-background": "var(--text-primary)",
             "secondary": "var(--text-secondary)",
             "outline": "var(--border-default)",
-            "accent-purple": "#a855f7",
             "bg-page": "var(--bg-page)",
             "bg-subtle": "var(--bg-subtle)",
             "border-subtle": "var(--border-subtle)"
@@ -68,30 +50,22 @@
             "full": "0.75rem"
           },
           "fontFamily": {
+            "serif": ["Instrument Serif", "Georgia", "serif"],
             "headline": ["Manrope", "sans-serif"],
             "body": ["Inter", "sans-serif"],
-            "label": ["Inter", "sans-serif"]
+            "label": ["Inter", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
           },
           "animation": {
             "shimmer": "shimmer 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite",
-            "liquid-pulse": "liquidPulse 4s cubic-bezier(0.4, 0, 0.2, 1) infinite",
             "breathing": "breathing 3s ease-in-out infinite",
             "slow-spin": "spin 8s linear infinite",
-            "reveal-up": "revealUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards",
-            "draw-line": "drawLine 2s ease-in-out forwards",
-            "shine": "shine 12s ease-in-out infinite",
-            "fadeInTitle": "fadeInTitle 2.5s ease-out forwards",
-            "slideUpFade": "slideUpFade 1.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both",
-            "liquid-glass-shine": "liquidGlassShine 8s ease-in-out infinite, fadeInTitle 1s ease-out forwards"
+            "reveal-up": "revealUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards"
           },
           "keyframes": {
             shimmer: {
               "0%": { transform: "translateX(-100%)" },
               "100%": { transform: "translateX(200%)" }
-            },
-            liquidPulse: {
-              "0%, 100%": { transform: "scale(1)", opacity: "0.3", filter: "blur(8px)" },
-              "50%": { transform: "scale(1.4)", opacity: "0.6", filter: "blur(12px)" }
             },
             breathing: {
               "0%, 100%": { opacity: "1" },
@@ -100,26 +74,6 @@
             revealUp: {
               "0%": { opacity: "0", transform: "translateY(20px)" },
               "100%": { opacity: "1", transform: "translateY(0)" }
-            },
-            drawLine: {
-              "0%": { width: "0%" },
-              "100%": { width: "100%" }
-            },
-            shine: {
-              "0%": { "background-position": "-100% center" },
-              "100%": { "background-position": "100% center" }
-            },
-            fadeInTitle: {
-              from: { opacity: "0", transform: "translateY(10px)" },
-              to: { opacity: "1", transform: "translateY(0)" }
-            },
-            slideUpFade: {
-              from: { opacity: "0", transform: "translateY(20px)" },
-              to: { opacity: "1", transform: "translateY(0)" }
-            },
-            liquidGlassShine: {
-              "0%": { "background-position": "-100% center" },
-              "100%": { "background-position": "100% center" }
             }
           }
         },
@@ -127,22 +81,9 @@
     };
   </script>
 
-  <!-- Three.js + Vanta CLOUDS — loaded async, VantaBackground polls until ready -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.clouds.min.js"></script>
-
-  <!-- Theme transition: allow CSS transitions after initial paint (prevents FOUC) -->
-  <script>
-    window.addEventListener('DOMContentLoaded', function () {
-      setTimeout(function () {
-        document.documentElement.classList.add('theme-transition-ready');
-      }, 80);
-    });
-  </script>
-
 </head>
 
-<body class="bg-page text-on-background antialiased selection:bg-accent-purple selection:text-white">
+<body class="bg-page text-on-background antialiased selection:bg-white selection:text-black">
   <noscript>You need to enable JavaScript to run this app.</noscript>
   <div id="root"></div>
 </body>

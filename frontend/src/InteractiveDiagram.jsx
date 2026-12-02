@@ -46,29 +46,28 @@ function getLayer(layer) {
   return LAYER_COLORS[layer] || LAYER_COLOR_DEFAULT;
 }
 
-// ── Get current theme-aware surface color ─────────────────────────────────────
+// ── Editorial obsidian surface palette ────────────────────────────────────────
 function getThemeColors() {
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   return {
-    isDark,
-    nodeBg: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.95)',
-    nodeText: isDark ? '#f0f0f5' : '#111827',
-    nodeTextSub: isDark ? '#9ca3af' : '#6b7280',
-    surfaceBg: isDark ? '#111118' : '#f8fafc',
-    surfaceBorder: isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb',
-    inspectorBg: isDark ? '#1a1a24' : '#f8fafc',
-    inspectorBorder: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
-    legendBg: isDark ? 'rgba(17,17,24,0.92)' : 'rgba(255,255,255,0.85)',
-    legendBorder: isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb',
-    legendText: isDark ? '#9ca3af' : '#6b7280',
-    controlBg: isDark ? '#1a1a24' : '#ffffff',
-    controlBorder: isDark ? 'rgba(255,255,255,0.08)' : '#e5e7eb',
-    controlIcon: isDark ? '#9ca3af' : '#6b7280',
-    controlIconHover: isDark ? '#f0f0f5' : '#111827',
-    controlHoverBg: isDark ? 'rgba(255,255,255,0.06)' : '#f3f4f6',
-    hintText: isDark ? '#6b7280' : '#9ca3af',
-    dotColor: isDark ? 'rgba(255,255,255,0.05)' : '#e5e7eb',
-    maskColor: isDark ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.5)',
+    isDark: true,
+    nodeBg: 'rgba(255,255,255,0.04)',
+    nodeText: '#f4f4f5',
+    nodeTextSub: '#a1a1aa',
+    surfaceBg: '#0f0f14',
+    surfaceBorder: 'rgba(255,255,255,0.09)',
+    inspectorBg: '#16161c',
+    inspectorBorder: 'rgba(255,255,255,0.09)',
+    legendBg: 'rgba(15,15,20,0.92)',
+    legendBorder: 'rgba(255,255,255,0.09)',
+    legendText: '#a1a1aa',
+    controlBg: '#18181f',
+    controlBorder: 'rgba(255,255,255,0.10)',
+    controlIcon: '#a1a1aa',
+    controlIconHover: '#f4f4f5',
+    controlHoverBg: 'rgba(255,255,255,0.06)',
+    hintText: '#71717a',
+    dotColor: 'rgba(255,255,255,0.05)',
+    maskColor: 'rgba(0,0,0,0.72)',
   };
 }
 
