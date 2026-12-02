@@ -3,8 +3,8 @@ import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import InteractiveDiagram from "./InteractiveDiagram";
-import { HALFTONE_THEMES, DEFAULT_THEME_ID } from "./halftoneSamples";
-import { HalftoneBackdrop, HalftoneThemeSwitcher } from "./components/HalftoneTheme";
+import { COBALT_BUST_THEME } from "./halftoneSamples";
+import { HalftoneBackdrop } from "./components/HalftoneTheme";
 import { CodeTypeAnimation } from "./components/ui/code-type-animation";
 import { AnimatedListItem } from "./components/magicui/AnimatedList";
 import AnimatedCircularProgressBar from "./components/magicui/AnimatedCircularProgressBar";
@@ -192,61 +192,26 @@ function FileTypesGraph({ langs }) {
 }
 
 // ─── Landing Page ──────────────────────────────────────────────────────────
-function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps, activeTheme, onSelectTheme, backdropRef }) {
-  const isLightInk = activeTheme.ink === "dark";
-  const layout = activeTheme.layout || "left";
+function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps }) {
+  const activeTheme = COBALT_BUST_THEME;
   const handleKey = (e) => { if (e.key === "Enter") onAnalyze(); };
 
-  const quickRepos = ["facebook/react", "tiangolo/fastapi", "vercel/next.js"];
-
-  // Map each layout mode to editorial hero positioning that avoids covering the artwork's subject
-  const sectionAlignClass = {
-    "left": "items-center justify-start py-16 md:py-20",
-    "right": "items-center justify-end py-16 md:py-20",
-    "top-center": "items-start justify-center pt-16 md:pt-20 pb-36",
-    "top-right": "items-start justify-end pt-16 md:pt-20 pb-36",
-    "bottom-left": "items-end justify-start pt-28 pb-16",
-  }[layout] || "items-center justify-start py-16 md:py-20";
-
-  const contentBoxClass = {
-    "left": "w-full max-w-[640px] text-left items-start",
-    "right": "w-full max-w-[640px] text-left md:text-right items-start md:items-end ml-auto",
-    "top-center": "w-full max-w-[740px] text-center items-center mx-auto",
-    "top-right": "w-full max-w-[620px] text-left md:text-right items-start md:items-end ml-auto",
-    "bottom-left": "w-full max-w-[620px] text-left items-start",
-  }[layout] || "w-full max-w-[640px] text-left items-start";
-
-  const chipJustifyClass = {
-    "right": "justify-start md:justify-end",
-    "top-right": "justify-start md:justify-end",
-    "top-center": "justify-center",
-  }[layout] || "justify-start";
-
-  const glassSectionClass = isLightInk ? "liquid-capsule-light text-zinc-950" : "liquid-capsule text-white";
-  const subInkClass = isLightInk ? "text-zinc-700" : "text-zinc-200/85";
+  const glassSectionClass = "liquid-capsule text-white";
+  const subInkClass = "text-zinc-200/85";
 
   return (
     <div className="min-h-[100dvh] font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden z-10">
-      {/* Floating Theme Switcher & Sign-in Capsules (No Top Banner) */}
+      {/* Floating Sign-in Capsule (No Top Banner) */}
       <div className="fixed top-5 right-5 md:right-8 z-40 flex items-center gap-2.5">
-        <HalftoneThemeSwitcher
-          activeTheme={activeTheme}
-          onSelectTheme={onSelectTheme}
-          backdropRef={backdropRef}
-        />
         <UserMenu />
       </div>
 
-      {/* Hero Section */}
-      <section className={`relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 ${sectionAlignClass}`}>
+      {/* Hero Section (Left-aligned around Cobalt Bust) */}
+      <section className="relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 items-center justify-start py-16 md:py-20">
         <div className="w-full max-w-7xl mx-auto relative flex">
-          <div className={`flex flex-col ${contentBoxClass}`}>
+          <div className="flex flex-col w-full max-w-[640px] text-left items-start">
             {/* Floating Brand + Eyebrow Capsule */}
-            <div
-              className={`inline-flex items-center gap-3 px-4 py-2 rounded-full mb-5 ${
-                isLightInk ? "liquid-capsule-light text-zinc-900" : "liquid-capsule text-zinc-100"
-              }`}
-            >
+            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full mb-5 liquid-capsule text-zinc-100">
               <img src="/logo.png" alt="RExplain" className="h-4 w-4 rounded-full object-contain" />
               <span
                 className="w-1.5 h-1.5 rounded-full"
@@ -260,30 +225,18 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
             <CodeTypeAnimation
               as="h1"
               text="RExplain"
-              className={`mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold ${
-                isLightInk
-                  ? "text-zinc-950 drop-shadow-[0_2px_16px_rgba(255,255,255,0.45)]"
-                  : "text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.55)]"
-              }`}
+              className="mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.55)]"
               style={{
                 fontSize: "clamp(3.75rem, 9.5vw, 7.25rem)",
               }}
             />
 
             <p
-              className={`font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up ${
-                isLightInk
-                  ? "text-zinc-900 drop-shadow-[0_1px_12px_rgba(255,255,255,0.5)]"
-                  : "text-zinc-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
-              }`}
+              className="font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up text-zinc-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
               style={{ fontSize: "clamp(1.35rem, 2.8vw, 2.25rem)", animationDelay: "0.14s" }}
             >
               Unfold any GitHub repository with{" "}
-              <span
-                className={`font-serif-editorial italic font-normal text-[1.15em] underline underline-offset-8 ${
-                  isLightInk ? "text-zinc-950 decoration-black/25" : "text-white decoration-white/35"
-                }`}
-              >
+              <span className="font-serif-editorial italic font-normal text-[1.15em] underline underline-offset-8 text-white decoration-white/35">
                 clarity
               </span>{" "}
               and{" "}
@@ -297,25 +250,13 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
 
             {/* Frosted Liquid-Glass Capsule Search Bar (no transform ancestor so backdrop-filter frosts cleanly) */}
             <div className="w-full max-w-xl relative">
-              <div
-                className={`relative flex flex-col sm:flex-row items-center rounded-3xl sm:rounded-full p-2 sm:pl-6 gap-2 sm:gap-0 ${
-                  isLightInk ? "liquid-capsule-light" : "liquid-capsule"
-                }`}
-              >
+              <div className="relative flex flex-col sm:flex-row items-center rounded-3xl sm:rounded-full p-2 sm:pl-6 gap-2 sm:gap-0 liquid-capsule">
                 <div className="flex w-full items-center pl-2 sm:pl-0">
-                  <span
-                    className={`font-mono text-xs md:text-sm whitespace-nowrap hidden sm:inline ${
-                      isLightInk ? "text-zinc-700" : "text-zinc-200/75"
-                    }`}
-                  >
+                  <span className="font-mono text-xs md:text-sm whitespace-nowrap hidden sm:inline text-zinc-200/75">
                     github.com/
                   </span>
                   <input
-                    className={`w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3 pl-1 ${
-                      isLightInk
-                        ? "text-zinc-950 placeholder:text-zinc-600/70"
-                        : "text-white placeholder:text-zinc-200/60"
-                    }`}
+                    className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3 pl-1 text-white placeholder:text-zinc-200/60"
                     placeholder="username/repository"
                     type="text"
                     value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
@@ -348,44 +289,12 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                 </div>
               )}
 
-              {/* Floating Capsule Quick Example Chips */}
-              <div className={`mt-4 flex flex-wrap items-center gap-2 ${chipJustifyClass}`}>
-                <span
-                  className={`font-mono text-[10px] uppercase tracking-[0.2em] mr-1 ${
-                    isLightInk ? "text-zinc-800" : "text-zinc-200"
-                  }`}
-                >
-                  Try:
-                </span>
-                {quickRepos.map((sampleRepo) => (
-                  <button
-                    key={sampleRepo}
-                    type="button"
-                    onClick={() => {
-                      setRepoUrl(sampleRepo);
-                      onAnalyze(sampleRepo);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full font-mono text-[11px] transition-all ${
-                      isLightInk
-                        ? "liquid-capsule-light text-zinc-900"
-                        : "liquid-capsule text-zinc-100"
-                    }`}
-                  >
-                    {sampleRepo}
-                  </button>
-                ))}
-              </div>
-
               {workspaceProps?.repositories?.length > 0 && (
-                <div className={`mt-6 flex flex-col w-full ${chipJustifyClass}`}>
-                  <span
-                    className={`font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 ${
-                      isLightInk ? "text-zinc-800" : "text-zinc-200"
-                    }`}
-                  >
+                <div className="mt-6 flex flex-col w-full justify-start">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 text-zinc-200">
                     Recent Repositories
                   </span>
-                  <div className={`flex flex-wrap gap-2 ${chipJustifyClass}`}>
+                  <div className="flex flex-wrap gap-2 justify-start">
                     {workspaceProps.repositories.slice(0, 6).map(repo => {
                       const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
                       const name = parts[parts.length - 1] || repo.repo_url;
@@ -396,11 +305,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                             setRepoUrl(repo.repo_url);
                             onAnalyze(repo.repo_url);
                           }}
-                          className={`px-3.5 py-1.5 rounded-full transition-all text-xs font-medium flex items-center gap-1.5 ${
-                            isLightInk
-                              ? "liquid-capsule-light text-zinc-900"
-                              : "liquid-capsule text-zinc-100"
-                          }`}
+                          className="px-3.5 py-1.5 rounded-full transition-all text-xs font-medium flex items-center gap-1.5 liquid-capsule text-zinc-100"
                         >
                           <span className="material-symbols-outlined text-[14px] opacity-75">history</span>
                           {name}
@@ -418,9 +323,9 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
       {/* Floating Capsule Capabilities Section */}
       <section id="capabilities" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-12 relative z-10">
         <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
-          <div className={`flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 pb-6 border-b ${isLightInk ? "border-black/10" : "border-white/15"}`}>
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 pb-6 border-b border-white/10">
             <div>
-              <span className={`inline-block px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.25em] mb-3 ${isLightInk ? "bg-black/5 text-zinc-800" : "bg-white/10 text-zinc-200"}`}>
+              <span className="inline-block px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.25em] mb-3 bg-white/10 text-zinc-200">
                 01 / Capabilities
               </span>
               <h2 className="font-headline text-3xl md:text-4xl font-bold tracking-tight">
@@ -503,7 +408,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
       <section id="workflows" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-16 relative z-10">
         <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
           <div className="text-center mb-10">
-            <span className={`inline-block px-3.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.26em] mb-3 ${isLightInk ? "bg-black/5 text-zinc-800" : "bg-white/10 text-zinc-200"}`}>
+            <span className="inline-block px-3.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.26em] mb-3 bg-white/10 text-zinc-200">
               02 / Workflows
             </span>
             <h2 className="font-headline text-3xl md:text-5xl font-extrabold tracking-tight mb-3">
@@ -552,7 +457,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                 className={`p-6 rounded-[2rem] flex flex-col group ${glassSectionClass}`}
               >
                 <div className="flex items-center gap-3.5 mb-3.5">
-                  <div className={`w-9 h-9 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${isLightInk ? "border-black/15 bg-black/5 group-hover:bg-zinc-950 group-hover:text-white" : "border-white/25 bg-white/10 group-hover:bg-white group-hover:text-zinc-950"}`}>
+                  <div className="w-9 h-9 rounded-full border border-white/20 bg-white/10 flex items-center justify-center flex-shrink-0 group-hover:bg-white group-hover:text-zinc-950 transition-colors">
                     <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
                   </div>
                   <h3 className="font-headline text-base font-bold leading-snug">
@@ -593,7 +498,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
 }
 
 // ─── Loading State ──────────────────────────────────────────────────────────
-function LoadingState({ repoUrl, activeTheme, onSelectTheme, backdropRef }) {
+function LoadingState({ repoUrl }) {
   const [waking, setWaking] = useState(false);
 
   useEffect(() => {
@@ -613,11 +518,6 @@ function LoadingState({ repoUrl, activeTheme, onSelectTheme, backdropRef }) {
         </div>
       </div>
       <div className="fixed top-4 right-5 z-50 flex items-center gap-2.5">
-        <HalftoneThemeSwitcher
-          activeTheme={activeTheme}
-          onSelectTheme={onSelectTheme}
-          backdropRef={backdropRef}
-        />
         <UserMenu />
       </div>
 
@@ -1045,7 +945,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
 // ─── Analysis View — Split Screen ───────────────────────────────────────────
 
-function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl, activeTheme, onSelectTheme, backdropRef }) {
+function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl }) {
   const { isAuthenticated } = useAuth();
   const {
     repositories, threads, currentThreadId, loadingThreads,
@@ -1126,11 +1026,6 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
       </div>
 
       <div className="fixed top-4 right-4 md:right-6 z-50 flex items-center gap-2.5">
-        <HalftoneThemeSwitcher
-          activeTheme={activeTheme}
-          onSelectTheme={onSelectTheme}
-          backdropRef={backdropRef}
-        />
         <UserMenu />
       </div>
 
@@ -1531,28 +1426,6 @@ export default function App() {
     })();
   }, []);
 
-  const [themeId, setThemeId] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const q = params.get("theme") || params.get("sample");
-      if (q && HALFTONE_THEMES.some((t) => t.id === q.padStart(2, "0"))) {
-        return q.padStart(2, "0");
-      }
-      const stored = localStorage.getItem("rexplain_theme");
-      if (stored && HALFTONE_THEMES.some((t) => t.id === stored)) return stored;
-    } catch (_) {}
-    return DEFAULT_THEME_ID;
-  });
-
-  const activeTheme = HALFTONE_THEMES.find((t) => t.id === themeId) || HALFTONE_THEMES[0];
-  const backdropRef = useRef(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("rexplain_theme", themeId);
-    } catch (_) {}
-  }, [themeId]);
-
   const [repoUrl, setRepoUrl] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -1614,7 +1487,10 @@ export default function App() {
     try {
       console.log("API URL:", API_URL);
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await axios.post(`${API_URL}/analyze/`, { repo_url: urlToAnalyze.trim() }, {
+      const res = await axios.post(`${API_URL}/analyze/`, {
+        repo_url: urlToAnalyze.trim(),
+        ...(targetThreadId ? { thread_id: targetThreadId } : {}),
+      }, {
         timeout: 180000,
         headers,
       });
@@ -1656,18 +1532,9 @@ export default function App() {
 
   return (
     <>
-      <HalftoneBackdrop
-        ref={backdropRef}
-        activeTheme={activeTheme}
-        subtle={Boolean(loading || result)}
-      />
+      <HalftoneBackdrop subtle={Boolean(loading || result)} />
       {loading ? (
-        <LoadingState
-          repoUrl={repoUrl}
-          activeTheme={activeTheme}
-          onSelectTheme={setThemeId}
-          backdropRef={backdropRef}
-        />
+        <LoadingState repoUrl={repoUrl} />
       ) : result ? (
         <AnalysisView
           result={result}
@@ -1676,9 +1543,6 @@ export default function App() {
           workspaceProps={enhancedWorkspace}
           analyze={analyze}
           setRepoUrl={setRepoUrl}
-          activeTheme={activeTheme}
-          onSelectTheme={setThemeId}
-          backdropRef={backdropRef}
         />
       ) : (
         <LandingPage
@@ -1688,9 +1552,6 @@ export default function App() {
           loading={loading}
           error={error}
           workspaceProps={enhancedWorkspace}
-          activeTheme={activeTheme}
-          onSelectTheme={setThemeId}
-          backdropRef={backdropRef}
         />
       )}
     </>

@@ -310,20 +310,28 @@ export function useWorkspace() {
   const onAnalysisComplete = useCallback(async (repoUrl, initialThreadId) => {
     if (!isAuthenticated) return;
     // Refresh repos and threads in parallel, not sequentially.
-    const [repos] = await Promise.all([
+    const [repos, fetchedThreads] = await Promise.all([
       axios.get(`${API_URL}/repositories`, { headers: authHeaders() }).then(r => r.data).catch(() => null),
       axios.get(`${API_URL}/threads`, { headers: authHeaders() }).then(r => {
-        setThreads(r.data || []);
-      }).catch(() => {}),
+        const list = r.data || [];
+        setThreads(list);
+        return list;
+      }).catch(() => []),
     ]);
     if (repos) setRepositories(repos);
     setCurrentRepoUrl(repoUrl);
     if (initialThreadId) {
       selectThread({ id: initialThreadId });
     } else {
-      setCurrentThreadId(null);
-      currentThreadIdRef.current = null;
-      setMessages([]);
+      const normalized = (repoUrl || "").toLowerCase();
+      const latestForRepo = (fetchedThreads || []).find(t => (t.repo_url || "").toLowerCase() === normalized);
+      if (latestForRepo) {
+        selectThread(latestForRepo);
+      } else {
+        setCurrentThreadId(null);
+        currentThreadIdRef.current = null;
+        setMessages([]);
+      }
     }
   }, [isAuthenticated, authHeaders, selectThread]);
 

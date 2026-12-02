@@ -78,7 +78,7 @@ export default function WorkspaceSidebar({
 
   if (collapsed) {
     return (
-      <div className="flex flex-col items-center py-8 px-2 gap-4 mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-surface shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] h-[calc(100%-5.5rem)] transition-all duration-300 z-20 border border-white/[0.05]"
+      <div className="flex flex-col items-center py-8 px-2 gap-4 mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-white/[0.04] backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] h-[calc(100%-5.5rem)] transition-all duration-300 z-20 border border-white/[0.06]"
         style={{ width: 72 }}>
         <button onClick={onToggle} className="text-secondary hover:text-primary transition-colors p-2 rounded-xl hover:bg-primary/5 active:scale-95" title="Expand workspace">
           <span className="material-symbols-outlined text-xl">chevron_right</span>
@@ -89,7 +89,7 @@ export default function WorkspaceSidebar({
 
   return (
     <div
-      className="flex flex-col mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-surface shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 z-20 border border-white/[0.05]"
+      className="flex flex-col mx-4 mb-4 mt-[4.5rem] rounded-[2rem] bg-white/[0.04] backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden transition-all duration-300 z-20 border border-white/[0.06]"
       style={{ width: 280, minWidth: 280, height: 'calc(100% - 5.5rem)' }}
     >
       {/* Thin repo-switching loading bar at the very top */}
