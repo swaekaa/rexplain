@@ -126,15 +126,17 @@ def analyze_repo(
         t0 = time.perf_counter()
 
         # ── 1. Cache probe ────────────────────────────────────────────────────
+        probed_sha: str | None = None
         if cache_db.is_available():
             try:
                 cached = cache_db.get_cached_analysis(repo_url)
                 if cached is not None:
                     # Fetch latest SHA to validate freshness
-                    latest_sha = cache_db.fetch_latest_commit_sha(repo_url)
-                    if latest_sha is not None and latest_sha == cached["sha"]:
-                        # ── Cache HIT (SHA confirmed fresh) ───────────────────
-                        log.info("[cache] hit  %s  (sha=%s)", repo_url, cached["sha"][:7])
+                    probed_sha = cache_db.fetch_latest_commit_sha(repo_url)
+                    stored_sha = cached.get("sha") or "unknown"
+                    if stored_sha != "unknown" and (probed_sha is None or probed_sha == stored_sha):
+                        # ── Cache HIT (SHA confirmed fresh, or remote SHA temporarily unreachable) ──
+                        log.info("[cache] hit  %s  (sha=%s)", repo_url, stored_sha[:7])
                         rag_ready = _try_restore_rag(repo_url, cached)
                         result = dict(cached["analysis"])
                         result["rag_ready"]   = rag_ready
@@ -165,19 +167,16 @@ def analyze_repo(
                         return result
                     else:
                         log.info("[cache] stale %s  (stored=%s  latest=%s)",
-                                 repo_url, (cached.get("sha") or "unknown")[:7], (latest_sha or "unknown")[:7])
+                                 repo_url, stored_sha[:7], (probed_sha or "unknown")[:7])
                         print(f"[cache] stale — SHA changed, re-analysing")
                 else:
                     log.info("[cache] miss %s", repo_url)
                     print("[cache] miss — running full pipeline")
             except Exception as exc:
                 log.warning("[cache] probe error — continuing without cache: %s", exc)
-        else:
-            # Fetch SHA anyway — stored for later upsert
-            pass
 
-        # Fetch SHA for storage (if probe path skipped it)
-        latest_sha = cache_db.fetch_latest_commit_sha(repo_url) or "unknown"
+        # Reuse probed SHA when available so misses don't repeat the lookup
+        latest_sha = probed_sha or cache_db.fetch_latest_commit_sha(repo_url) or "unknown"
 
         # ── Phase 10 intelligence containers ──────────────────────────────────
         file_tree_paths: list[str] | None = None
