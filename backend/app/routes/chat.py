@@ -21,10 +21,13 @@ Streaming response:
     data: [DONE]\\n\\n
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.routes.deps import get_optional_user
+from app.services.conversation_context import build_retrieval_query, load_thread_history
 from app.services.retriever import get_store, query_store
 from app.services.embeddings import get_model
 from app.services.rag_chat import answer_question
@@ -110,18 +113,24 @@ def _trigger_lightweight_rebuild(repo_url: str):
 class ChatRequest(BaseModel):
     repo_url: str
     question: str
+    thread_id: Optional[str] = None
 
 
 # ── Blocking endpoint ─────────────────────────────────────────────────────────
 
 @router.post("/")
-def chat(request: ChatRequest):
+def chat(
+    request: ChatRequest,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
     """
-    Answer a question about the analyzed repository using LLM RAG.
+    Answer a question about the analyzed repository using LLM RAG
+    plus chronological thread history when thread_id is supplied.
 
     Raises:
-        404 — repository not yet analyzed
-        400 — empty question
+        404 — repository not yet analyzed or thread not found/owned
+        401 — thread_id supplied without authentication
+        400 — empty question or mismatched thread repository
     """
     repo_url = request.repo_url.strip().rstrip("/")
     question = request.question.strip()
@@ -129,7 +138,9 @@ def chat(request: ChatRequest):
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
-    print(f"[chat] request — repo={repo_url}")
+    history = load_thread_history(request.thread_id, current_user, repo_url)
+
+    print(f"[chat] request — repo={repo_url} thread={request.thread_id or 'none'} history_turns={len(history)}")
 
     store = get_store(repo_url)
     if store is None or store.size == 0:
@@ -155,8 +166,9 @@ def chat(request: ChatRequest):
         return answer_metadata_question(question, metadata)
 
     model = get_model()
-    retrieved = query_store(store, question, model, top_k=8)
-    result = answer_question(question, retrieved)
+    retrieval_q = build_retrieval_query(question, history)
+    retrieved = query_store(store, retrieval_q, model, top_k=8)
+    result = answer_question(question, retrieved, history=history)
 
     return result
 
@@ -167,9 +179,12 @@ def chat(request: ChatRequest):
 def chat_stream(
     repo_url: str = Query(..., description="The analyzed repository URL"),
     question: str = Query(..., description="The question to answer"),
+    thread_id: Optional[str] = Query(None, description="Optional conversation thread ID"),
+    current_user: Optional[dict] = Depends(get_optional_user),
 ):
     """
-    Stream the answer token-by-token using Server-Sent Events.
+    Stream the answer token-by-token using Server-Sent Events,
+    preserving thread conversation history when thread_id is provided.
 
     Clients receive:
         data: <token>\\n\\n          — individual text tokens
@@ -182,7 +197,9 @@ def chat_stream(
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
-    print(f"[chat/stream] request — repo={repo_url}")
+    history = load_thread_history(thread_id, current_user, repo_url)
+
+    print(f"[chat/stream] request — repo={repo_url} thread={thread_id or 'none'} history_turns={len(history)}")
 
     store = get_store(repo_url)
     if store is None or store.size == 0:
@@ -213,16 +230,16 @@ def chat_stream(
             headers={
                 "Cache-Control": "no-cache",
                 "X-Accel-Buffering": "no",
-                "Access-Control-Allow-Origin": "*",
             },
         )
 
     model = get_model()
-    retrieved = query_store(store, question, model, top_k=8)
+    retrieval_q = build_retrieval_query(question, history)
+    retrieved = query_store(store, retrieval_q, model, top_k=8)
 
     def _event_stream():
         try:
-            yield from stream_answer_tokens(question, retrieved)
+            yield from stream_answer_tokens(question, retrieved, history=history)
         except Exception as exc:
             import json as _json
             print(f"[stream] error: {exc}")
@@ -236,6 +253,5 @@ def chat_stream(
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",       # disable nginx buffering if present
-            "Access-Control-Allow-Origin": "*",
         },
     )

@@ -174,15 +174,23 @@ def send_message(
     repo_url = thread["repo_url"]
 
     # 2. Persist user message
-    user_db.add_message(thread_id=thread_id, role="user", content=content)
+    user_msg = user_db.add_message(thread_id=thread_id, role="user", content=content)
 
-    # 3. Auto-title from first message
+    # 3. Auto-title from first message + load bounded chronological prior turns
     existing = user_db.get_messages(thread_id, current_user["id"])
     user_messages = [m for m in existing if m["role"] == "user"]
     if len(user_messages) == 1 and thread["title"] in ("New Conversation", "Initial Analysis"):
         user_db.auto_title_thread(thread_id, current_user["id"], content)
 
-    # 4. RAG context
+    from app.services.conversation_context import build_retrieval_query, load_thread_history
+    history = load_thread_history(
+        thread_id,
+        current_user,
+        repo_url,
+        exclude_message_id=user_msg["id"] if user_msg else None,
+    )
+
+    # 4. RAG context (using follow-up-aware retrieval query)
     from app.services.retriever import get_store, query_store
     from app.services.embeddings import get_model
     import app.services.cache_db as cache_db
@@ -202,11 +210,12 @@ def send_message(
     retrieved = []
     if store and store.size > 0:
         model = get_model()
-        retrieved = query_store(store, content, model, top_k=8)
+        retrieval_q = build_retrieval_query(content, history)
+        retrieved = query_store(store, retrieval_q, model, top_k=8)
 
-    # 5. AI answer (non-streaming for simplicity on thread endpoint)
+    # 5. AI answer (passing bounded chronological thread history)
     from app.services.rag_chat import answer_question
-    result = answer_question(content, retrieved)
+    result = answer_question(content, retrieved, history=history)
     answer_text = result.get("answer", "")
 
     # 6. Persist assistant message
@@ -214,6 +223,8 @@ def send_message(
         thread_id=thread_id,
         role="assistant",
         content=answer_text,
+        sources=result.get("sources", []),
+        confidence=result.get("confidence", "medium"),
     )
 
     # 7. Update thread timestamp
