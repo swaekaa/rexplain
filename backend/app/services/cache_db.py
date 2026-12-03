@@ -76,6 +76,12 @@ def _get_engine():
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql://", 1)
 
+    # If URL requests psycopg (v3) but only psycopg2 is installed, fall back seamlessly
+    if db_url.startswith("postgresql+psycopg://"):
+        import importlib.util
+        if importlib.util.find_spec("psycopg") is None and importlib.util.find_spec("psycopg2") is not None:
+            db_url = db_url.replace("postgresql+psycopg://", "postgresql+psycopg2://", 1)
+
     is_pg8000 = "+pg8000" in db_url
     from urllib.parse import urlparse
     parsed = urlparse(db_url)
