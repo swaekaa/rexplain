@@ -752,7 +752,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
   const [input, setInput] = useState("");
   const [asking, setAsking] = useState(false);
   const bottomRef = useRef(null);
-  const esRef = useRef(null);
+  const streamAbortRef = useRef(null);
 
   // Messages come directly from workspaceProps — no local copy, no double-render.
   const messages = workspaceProps?.messages || [];
@@ -761,7 +761,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [workspaceProps?.messages]);
 
-  useEffect(() => () => esRef.current?.close(), []);
+  useEffect(() => () => streamAbortRef.current?.abort(), []);
 
   const handleResetChat = async () => {
     if (workspaceProps?.createThread && workspaceProps?.selectThread) {
@@ -770,154 +770,190 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
     }
     setInput("");
     setAsking(false);
-    if (esRef.current) esRef.current.close();
+    if (streamAbortRef.current) streamAbortRef.current.abort();
   };
 
   const ask = async () => {
     const q = input.trim();
     if (!q || asking) return;
 
-    // Auto-create a thread if none is active.
-    let activeThreadId = workspaceProps?.currentThreadId;
-    if (!activeThreadId && workspaceProps?.ensureThread) {
+    // 1. Ensure a thread exists cleanly when authenticated, keeping optimistic UI snappy
+    let rawThreadId = workspaceProps?.currentThreadId;
+    if (!rawThreadId && workspaceProps?.ensureThread) {
       const words = q.split(/\s+/).slice(0, 6).join(" ");
       const autoTitle = words.length > 3 ? words : "New Conversation";
-      activeThreadId = await workspaceProps.ensureThread(repoUrl, autoTitle);
+      rawThreadId = await workspaceProps.ensureThread(repoUrl, autoTitle);
     }
 
-    // Capture thread ownership at start of request — prevents stale stream writes.
-    const ownThreadId = workspaceProps?.currentThreadId;
+    const stillActive = (tid) => {
+      if (!tid && !workspaceProps?.currentThreadId) return true;
+      if (workspaceProps?.isThreadActive) return workspaceProps.isThreadActive(tid);
+      return tid === workspaceProps?.currentThreadId;
+    };
 
-    // Add user message directly to workspace (single source of truth).
+    // Add user message + streaming assistant placeholder immediately
     const userMsgId = Date.now();
     workspaceProps?.addOptimisticMessage?.("user", q, userMsgId);
     setInput("");
     setAsking(true);
 
-    // Add assistant placeholder.
     const placeholderId = userMsgId + 1;
     workspaceProps?.addOptimisticMessage?.("assistant", "", placeholderId);
     workspaceProps?.updateMessage?.(placeholderId, { sources: [], confidence: "medium", _streaming: true });
 
-    // Helper: resolve the placeholder.
-    const resolve = (text, sources = [], confidence = "medium") => {
-      // Guard: only update if we still own this thread.
-      if (ownThreadId !== workspaceProps?.currentThreadId) return;
-      workspaceProps?.updateMessage?.(placeholderId, { text, sources, confidence, _streaming: false, _settled: false });
-      setAsking(false);
+    // 2. Resolve any optimistic "temp-..." thread ID to its persisted UUID before calling LLM
+    let activeThreadId = rawThreadId;
+    if (activeThreadId && workspaceProps?.resolveThreadId) {
+      const resolvedId = await workspaceProps.resolveThreadId(activeThreadId);
+      if (resolvedId) activeThreadId = resolvedId;
+    }
 
-      // Persist to backend.
-      const syncThreadId = workspaceProps?.currentThreadId || activeThreadId;
-      if (syncThreadId && token) {
-        axios.post(`${API_URL}/threads/${syncThreadId}/sync`, {
-          user_content: q,
-          assistant_content: text
-        }, { headers: { Authorization: `Bearer ${token}` } })
-        .catch(err => console.error("Sync error:", err))
-        .finally(() => {
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
+    // Helper: persist Q&A pair to PostgreSQL before unlocking follow-up submits
+    const persistTurn = async (answerText, sources = [], confidence = "medium") => {
+      let syncId = activeThreadId;
+      if (!syncId && workspaceProps?.currentThreadId) {
+        syncId = workspaceProps.resolveThreadId
+          ? await workspaceProps.resolveThreadId(workspaceProps.currentThreadId)
+          : workspaceProps.currentThreadId;
+      }
+      if (syncId && !String(syncId).startsWith("temp-") && token) {
+        try {
+          await axios.post(`${API_URL}/threads/${syncId}/sync`, {
+            user_content: q,
+            assistant_content: answerText,
+            sources,
+            confidence,
+          }, { headers: authHeaders });
           if (workspaceProps?.refreshThreads) workspaceProps.refreshThreads(true);
-        });
+        } catch (err) {
+          console.error("Sync error:", err);
+        }
       }
     };
 
+    const resolve = async (text, sources = [], confidence = "medium") => {
+      if (!stillActive(activeThreadId)) return;
+      workspaceProps?.updateMessage?.(placeholderId, { text, sources, confidence, _streaming: false, _settled: false });
+      await persistTurn(text, sources, confidence);
+      setAsking(false);
+    };
+
     const resolveError = (text) => {
-      if (ownThreadId !== workspaceProps?.currentThreadId) return;
+      if (!stillActive(activeThreadId)) return;
       workspaceProps?.updateMessage?.(placeholderId, { role: "error", text, _streaming: false });
       setAsking(false);
     };
 
-    // 3. Try streaming first (SSE), fall back to blocking POST
-    if (typeof EventSource !== "undefined" && ragReady) {
+    const parseAnswerText = (rawText) => {
+      let finalText = rawText;
+      try {
+        const cleaned = rawText.trim().replace(/^```(?:json)?\s*/m, "").replace(/```\s*$/m, "").trim();
+        const parsed = JSON.parse(cleaned);
+        if (parsed && typeof parsed.answer === "string" && parsed.answer.trim()) {
+          finalText = parsed.answer.trim();
+        }
+      } catch (_) {
+        const m = rawText.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
+        if (m) finalText = m[1].replace(/\\n/g, "\n").replace(/\\t/g, "\t").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+      }
+      return finalText;
+    };
+
+    const validThreadParam = activeThreadId && !String(activeThreadId).startsWith("temp-") ? activeThreadId : null;
+
+    // 3. Try fetch-based SSE streaming first (passes Authorization header + thread_id cleanly)
+    if (typeof fetch !== "undefined" && typeof ReadableStream !== "undefined" && ragReady) {
       let accText = "";
       let accSources = [];
       let accConfidence = "medium";
-      console.log("API URL:", API_URL);
-      const streamUrl = `${API_URL}/chat/stream?repo_url=${encodeURIComponent(repoUrl)}&question=${encodeURIComponent(q)}`;
-      const es = new EventSource(streamUrl);
-      esRef.current = es;
+      let receivedDone = false;
 
-      es.onmessage = (e) => {
-        // Guard: discard chunks if user switched thread.
-        if (ownThreadId !== workspaceProps?.currentThreadId) {
-          es.close();
-          return;
+      if (streamAbortRef.current) streamAbortRef.current.abort();
+      const controller = new AbortController();
+      streamAbortRef.current = controller;
+
+      const streamParams = new URLSearchParams({ repo_url: repoUrl, question: q });
+      if (validThreadParam) streamParams.set("thread_id", validThreadParam);
+      const streamUrl = `${API_URL}/chat/stream?${streamParams.toString()}`;
+
+      try {
+        const resp = await fetch(streamUrl, {
+          method: "GET",
+          headers: authHeaders,
+          signal: controller.signal,
+        });
+        if (!resp.ok || !resp.body) {
+          throw new Error(`Stream HTTP ${resp.status}`);
         }
-        const data = e.data;
-        if (data === "[DONE]") {
-          es.close();
-          let finalText = accText;
-          try {
-            const cleaned = accText.trim().replace(/^```(?:json)?\s*/m, "").replace(/```\s*$/m, "").trim();
-            const parsed = JSON.parse(cleaned);
-            if (parsed && typeof parsed.answer === "string" && parsed.answer.trim()) {
-              finalText = parsed.answer.trim();
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!stillActive(activeThreadId)) {
+            controller.abort();
+            return;
+          }
+
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split(/\r?\n\r?\n/);
+          buffer = events.pop() || "";
+
+          for (const evt of events) {
+            for (const line of evt.split(/\r?\n/)) {
+              if (!line.startsWith("data:")) continue;
+              const data = line.startsWith("data: ") ? line.slice(6) : line.slice(5);
+
+              if (data === "[DONE]") {
+                receivedDone = true;
+                const finalText = parseAnswerText(accText);
+                workspaceProps?.updateMessage?.(placeholderId, { text: finalText, _streaming: false, _settled: false });
+                await persistTurn(finalText, accSources, accConfidence);
+                setAsking(false);
+                return;
+              }
+              if (data.startsWith("[META] ")) {
+                try {
+                  const meta = JSON.parse(data.slice(7));
+                  accSources = meta.sources || [];
+                  accConfidence = meta.confidence || "medium";
+                  workspaceProps?.updateMessage?.(placeholderId, { sources: accSources, confidence: accConfidence });
+                } catch (_) { }
+                continue;
+              }
+              accText += data.replace(/\\n/g, "\n");
+              workspaceProps?.updateMessage?.(placeholderId, { text: accText });
             }
-          } catch (_) {
-            const m = accText.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
-            if (m) finalText = m[1].replace(/\\n/g, "\n").replace(/\\t/g, "\t").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
           }
-          workspaceProps?.updateMessage?.(placeholderId, { text: finalText, _streaming: false, _settled: false });
-          setAsking(false);
+        }
 
-          // Persist to backend.
-          const syncThreadId = workspaceProps?.currentThreadId || activeThreadId;
-          if (syncThreadId && token) {
-            axios.post(`${API_URL}/threads/${syncThreadId}/sync`, {
-              user_content: q,
-              assistant_content: finalText,
-              sources: accSources,
-              confidence: accConfidence
-            }, { headers: { Authorization: `Bearer ${token}` } })
-            .catch(err => console.error("Sync error:", err))
-            .finally(() => {
-              if (workspaceProps?.refreshThreads) workspaceProps.refreshThreads(true);
-            });
-          }
+        if (!receivedDone && accText) {
+          const finalText = parseAnswerText(accText);
+          await resolve(finalText, accSources, accConfidence);
           return;
         }
-        if (data.startsWith("[META] ")) {
-          try {
-            const meta = JSON.parse(data.slice(7));
-            accSources = meta.sources || [];
-            accConfidence = meta.confidence || "medium";
-            workspaceProps?.updateMessage?.(placeholderId, { sources: accSources, confidence: accConfidence });
-          } catch (_) { }
-          return;
-        }
-        accText += data.replace(/\\n/g, "\n");
-        workspaceProps?.updateMessage?.(placeholderId, { text: accText });
-      };
-
-      es.onerror = async () => {
-        es.close();
+        if (receivedDone) return;
+      } catch (streamErr) {
+        if (streamErr?.name === "AbortError") return;
         if (accText) {
-          // Already have partial text — settle it
-          resolve(accText);
-        } else {
-          // SSE failed with nothing — fall back to blocking POST
-          try {
-            console.log("API URL:", API_URL);
-            const res = await axios.post(`${API_URL}/chat/`, { repo_url: repoUrl, question: q });
-            console.log("Response:", res.data);
-            resolve(res.data.answer, res.data.sources || [], res.data.confidence || "medium");
-          } catch (err) {
-            console.error("API Error:", err);
-            if (err.response) {
-              console.error("Backend response:", err.response.data);
-            }
-            resolveError(err.response?.data?.detail || "Backend not reachable. Try again.");
-          }
+          await resolve(parseAnswerText(accText), accSources, accConfidence);
+          return;
         }
-      };
-      return;
+        // Fall through to blocking POST /chat/ below
+      }
     }
 
-    // 4. Non-streaming path (no EventSource or RAG not ready)
+    // 4. Blocking POST fallback (passes Authorization header + thread_id cleanly)
     try {
-      console.log("API URL:", API_URL);
-      const res = await axios.post(`${API_URL}/chat/`, { repo_url: repoUrl, question: q });
-      console.log("Response:", res.data);
-      resolve(res.data.answer, res.data.sources || [], res.data.confidence || "medium");
+      const payload = { repo_url: repoUrl, question: q };
+      if (validThreadParam) payload.thread_id = validThreadParam;
+      const res = await axios.post(`${API_URL}/chat/`, payload, { headers: authHeaders });
+      await resolve(res.data.answer, res.data.sources || [], res.data.confidence || "medium");
     } catch (err) {
       console.error("API Error:", err);
       if (err.response) {

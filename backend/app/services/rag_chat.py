@@ -17,13 +17,19 @@ from __future__ import annotations
 from app.services.llm_service import generate_answer
 
 
-def answer_question(question: str, retrieved_chunks: list[dict]) -> dict:
+def answer_question(
+    question: str,
+    retrieved_chunks: list[dict],
+    history: list[dict] | None = None,
+) -> dict:
     """
-    Generate a grounded LLM answer from retrieved repository chunks.
+    Generate a grounded LLM answer from retrieved repository chunks
+    and optional chronological thread history.
 
     Args:
         question:          The user's question string.
         retrieved_chunks:  List of chunk dicts with keys: text, path, score.
+        history:           Prior [{"role": "user"|"assistant", "content": "..."}] turns.
 
     Returns:
         {
@@ -33,7 +39,7 @@ def answer_question(question: str, retrieved_chunks: list[dict]) -> dict:
         }
     """
     try:
-        return generate_answer(question, retrieved_chunks)
+        return generate_answer(question, retrieved_chunks, history=history)
     except Exception as exc:
         print(f"[rag_chat] LLM call failed: {exc}")
         return {

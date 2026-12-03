@@ -53,6 +53,22 @@ MODEL = "gpt-4.1-mini"   # Azure AI Foundry deployment name
 # ── Prompt builder ─────────────────────────────────────────────────────────────
 
 
+def _compose_messages(
+    system_prompt: str,
+    user_prompt: str,
+    history: list[dict] | None = None,
+) -> list[dict]:
+    """Assemble OpenAI chat messages preserving chronological prior turns."""
+    messages: list[dict] = [{"role": "system", "content": system_prompt}]
+    for item in history or []:
+        role = item.get("role")
+        content = (item.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": user_prompt})
+    return messages
+
+
 def _build_prompt(question: str, chunks: list[dict]) -> tuple[str, str]:
     """Build the system + user prompt from retrieved chunks."""
     context_blocks: list[str] = []
@@ -65,17 +81,22 @@ def _build_prompt(question: str, chunks: list[dict]) -> tuple[str, str]:
 
     system_prompt = (
         "You are RExplain, an intelligent assistant that helps developers understand GitHub repositories. "
-        "You have access to retrieved code and documentation excerpts from a specific repository.\n\n"
+        "You have access to retrieved code and documentation excerpts from a specific repository, and prior "
+        "conversation turns from the current thread when available.\n\n"
         "Rules you MUST follow:\n"
         "1. If the retrieved context contains relevant evidence, use it to give a precise, grounded answer. "
         "   Quote code, function names, and file paths where helpful.\n"
-        "2. If the question is conversational (e.g. 'hello', 'thanks', 'how are you'), respond naturally and helpfully "
+        "2. Use prior conversation turns to understand follow-up questions, pronouns (e.g. 'it', 'that', "
+        "   'the API layer'), and questions about what was just discussed (e.g. 'which layer are you talking "
+        "   about', 'what did I ask earlier'). Prioritize what you previously stated over newly retrieved chunks "
+        "   when the question refers directly to an earlier message in the thread.\n"
+        "3. If the question is conversational (e.g. 'hello', 'thanks', 'how are you'), respond naturally and helpfully "
         "   as a friendly assistant — no need to reference the repository.\n"
-        "3. If the context is not relevant to the question, answer from your general software engineering knowledge. "
+        "4. If the context is not relevant to the question, answer from your general software engineering knowledge. "
         "   Briefly note that you couldn't find specific evidence in this repository.\n"
-        "4. NEVER respond with 'Not enough repository evidence found.' — always provide value.\n"
-        "5. Keep answers concise but complete (2-6 sentences typically).\n"
-        "6. You MUST always respond with valid JSON in exactly this format (no markdown fences):\n"
+        "5. NEVER respond with 'Not enough repository evidence found.' — always provide value.\n"
+        "6. Keep answers concise but complete (2-6 sentences typically).\n"
+        "7. You MUST always respond with valid JSON in exactly this format (no markdown fences):\n"
         "{\n"
         '  "answer": "Your answer here.",\n'
         '  "sources": ["path/to/file1.py"],\n'
@@ -155,9 +176,13 @@ def _parse_response(raw: str, chunks: list[dict]) -> dict:
 # ── Main public function ───────────────────────────────────────────────────────
 
 
-def generate_answer(question: str, chunks: list[dict]) -> dict:
+def generate_answer(
+    question: str,
+    chunks: list[dict],
+    history: list[dict] | None = None,
+) -> dict:
     """
-    Call Groq LLM with the retrieved chunks and user question.
+    Call LLM with optional chronological thread history, retrieved chunks, and user question.
 
     Returns:
         {
@@ -167,11 +192,12 @@ def generate_answer(question: str, chunks: list[dict]) -> dict:
         }
     """
     if not chunks:
-        # No RAG context — fall back to a general LLM answer
+        # No RAG context — fall back to a general LLM answer (with thread history preserved)
         system_prompt = (
             "You are a knowledgeable software engineering assistant. "
             "The user is asking about a GitHub repository that could not be indexed. "
-            "Answer the question as helpfully as possible using your general knowledge about "
+            "Use prior conversation turns in this thread to maintain context and resolve follow-ups, "
+            "and answer the question as helpfully as possible using your general knowledge about "
             "software development, common frameworks, and coding patterns. "
             "Be honest that you are answering without direct access to the specific repository code. "
             "Respond with valid JSON in exactly this format (no markdown fences):\n"
@@ -180,10 +206,7 @@ def generate_answer(question: str, chunks: list[dict]) -> dict:
         client = _get_client()
         completion = client.chat.completions.create(
             model=MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user",   "content": question},
-            ],
+            messages=_compose_messages(system_prompt, question, history),
             temperature=0.4,
             max_tokens=512,
             stream=False,
@@ -196,10 +219,7 @@ def generate_answer(question: str, chunks: list[dict]) -> dict:
     client = _get_client()
     completion = client.chat.completions.create(
         model=MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user",   "content": user_prompt},
-        ],
+        messages=_compose_messages(system_prompt, user_prompt, history),
         temperature=0.15,       # low temp for factual, grounded answers
         max_tokens=1024,
         stream=False,
@@ -212,7 +232,11 @@ def generate_answer(question: str, chunks: list[dict]) -> dict:
 # ── Streaming variant ──────────────────────────────────────────────────────────
 
 
-def stream_answer_tokens(question: str, chunks: list[dict]) -> Generator[str, None, None]:
+def stream_answer_tokens(
+    question: str,
+    chunks: list[dict],
+    history: list[dict] | None = None,
+) -> Generator[str, None, None]:
     """
     Stream the LLM answer token-by-token as Server-Sent Events (SSE) data.
 
@@ -228,11 +252,12 @@ def stream_answer_tokens(question: str, chunks: list[dict]) -> Generator[str, No
         media_type="text/event-stream"
     """
     if not chunks:
-        # No RAG context — fall back to a general LLM answer (streaming)
+        # No RAG context — fall back to a general LLM answer (streaming with thread history)
         system_prompt = (
             "You are a knowledgeable software engineering assistant. "
             "The user is asking about a GitHub repository that could not be indexed. "
-            "Answer the question as helpfully as possible using your general knowledge about "
+            "Use prior conversation turns in this thread to maintain context and resolve follow-ups, "
+            "and answer the question as helpfully as possible using your general knowledge about "
             "software development, common frameworks, and coding patterns. "
             "Be honest that you are answering without direct access to the specific repository code. "
             "Keep your answer concise (2-5 sentences)."
@@ -240,10 +265,7 @@ def stream_answer_tokens(question: str, chunks: list[dict]) -> Generator[str, No
         client = _get_client()
         stream = client.chat.completions.create(
             model=MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user",   "content": question},
-            ],
+            messages=_compose_messages(system_prompt, question, history),
             temperature=0.4,
             max_tokens=512,
             stream=True,
@@ -268,10 +290,7 @@ def stream_answer_tokens(question: str, chunks: list[dict]) -> Generator[str, No
 
     stream = client.chat.completions.create(
         model=MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user",   "content": user_prompt},
-        ],
+        messages=_compose_messages(system_prompt, user_prompt, history),
         temperature=0.15,
         max_tokens=1024,
         stream=True,

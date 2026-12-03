@@ -42,6 +42,9 @@ export function useWorkspace() {
 
   // AbortController for in-flight message fetches.
   const abortControllerRef = useRef(null);
+  // Maps temporary optimistic thread IDs -> Promise resolving to the real DB UUID.
+  const pendingThreadPromisesRef = useRef({});
+  const tempToRealThreadRef = useRef({});
 
   const authHeaders = useCallback(() => ({
     Authorization: `Bearer ${token}`,
@@ -191,10 +194,13 @@ export function useWorkspace() {
     setThreads(prev => [optimisticThread, ...prev]);
     setMessagesCache(c => ({ ...c, [optimisticId]: [] }));
 
-    // Fire API in background.
-    axios.post(`${API_URL}/threads`, { repo_url: repoUrl, title }, { headers: authHeaders() })
+    // Fire API in background and track promise so chat callers can resolve real UUID.
+    const createPromise = axios
+      .post(`${API_URL}/threads`, { repo_url: repoUrl, title }, { headers: authHeaders() })
       .then(res => {
         const realThread = res.data;
+        tempToRealThreadRef.current[optimisticId] = realThread.id;
+        delete pendingThreadPromisesRef.current[optimisticId];
         // Swap optimistic entry for real one.
         setThreads(prev => prev.map(t => t.id === optimisticId ? realThread : t));
         // Move message cache key.
@@ -214,9 +220,11 @@ export function useWorkspace() {
           }
           return prev;
         });
+        return realThread.id;
       })
       .catch(e => {
         console.warn("[workspace] createThread failed:", e);
+        delete pendingThreadPromisesRef.current[optimisticId];
         // Rollback.
         setThreads(prev => prev.filter(t => t.id !== optimisticId));
         setMessagesCache(c => {
@@ -229,10 +237,36 @@ export function useWorkspace() {
           currentThreadIdRef.current = null;
           setMessages([]);
         }
+        return null;
       });
+
+    pendingThreadPromisesRef.current[optimisticId] = createPromise;
 
     return optimisticThread;
   }, [isAuthenticated, token, authHeaders]);
+
+  // ── Resolve optimistic thread ID to persisted DB UUID ──────────────────────
+  const resolveThreadId = useCallback(async (threadId) => {
+    if (!threadId) return null;
+    if (!String(threadId).startsWith("temp-")) return threadId;
+    if (tempToRealThreadRef.current[threadId]) {
+      return tempToRealThreadRef.current[threadId];
+    }
+    const pending = pendingThreadPromisesRef.current[threadId];
+    if (pending) {
+      return await pending;
+    }
+    return null;
+  }, []);
+
+  const isThreadActive = useCallback((threadId) => {
+    const active = currentThreadIdRef.current;
+    if (!threadId && !active) return true;
+    if (active === threadId) return true;
+    if (active && tempToRealThreadRef.current[active] === threadId) return true;
+    if (threadId && tempToRealThreadRef.current[threadId] === active) return true;
+    return false;
+  }, []);
 
   // ── Ensure thread exists (creates one if no active thread) ──────────────────
   // Used by ChatSidebar before sending a first message.
@@ -382,5 +416,7 @@ export function useWorkspace() {
     setMessages,
     addOptimisticMessage,
     updateMessage,
+    resolveThreadId,
+    isThreadActive,
   };
 }

@@ -530,8 +530,12 @@ def add_message(thread_id: str, role: str, content: str, sources: list = None, c
         return None
 
 
-def get_messages(thread_id: str, user_id: str) -> list[dict]:
-    """Return thread messages in chronological order, verifying ownership."""
+def get_messages(thread_id: str, user_id: str, limit: Optional[int] = None) -> list[dict]:
+    """
+    Return thread messages in chronological order, verifying ownership.
+    When `limit` is set (> 0), loads only the most recent `limit` messages
+    ordered oldest-to-newest so long threads stay bounded.
+    """
     if not _ensure_ready():
         return []
     if get_thread(thread_id, user_id) is None:
@@ -540,11 +544,21 @@ def get_messages(thread_id: str, user_id: str) -> list[dict]:
         from sqlalchemy import select  # type: ignore
         messages = _tables["messages"]
         with _conn() as c:
-            rows = c.execute(
-                select(messages)
-                .where(messages.c.thread_id == uuid.UUID(thread_id))
-                .order_by(messages.c.created_at.asc())
-            ).fetchall()
+            if limit and limit > 0:
+                stmt = (
+                    select(messages)
+                    .where(messages.c.thread_id == uuid.UUID(thread_id))
+                    .order_by(messages.c.created_at.desc())
+                    .limit(limit)
+                )
+                rows = list(reversed(c.execute(stmt).fetchall()))
+            else:
+                stmt = (
+                    select(messages)
+                    .where(messages.c.thread_id == uuid.UUID(thread_id))
+                    .order_by(messages.c.created_at.asc())
+                )
+                rows = c.execute(stmt).fetchall()
         return [
             {
                 "id":         _str_uuid(r.id),
