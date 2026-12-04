@@ -1,161 +1,310 @@
-# RExplain 🔍
+<div align="center">
+  <img src="./frontend/public/logo.png" width="100" alt="RExplain Logo" />
+  <h1>RExplain</h1>
+  <p><em>Codebase Intelligence for Any GitHub Repository</em></p>
 
-> **AI-Powered GitHub Repository Analysis Platform**
-
-**[🚀 Live Demo → rexplain.vercel.app](https://rexplain.vercel.app)**
-
-RExplain automatically explains any GitHub repository using static analysis, architecture extraction, and Retrieval-Augmented Generation (RAG) — making it dramatically faster to understand large codebases without reading every file manually.
-
-Simply paste a GitHub URL and get an instant, AI-powered breakdown of the codebase.
-
----
-
-## ✨ What It Does
-
-| Feature | Description |
-|---|---|
-| 🧠 **Framework Detection** | Detects FastAPI, Flask, Django, React, Vue, Angular, SQLAlchemy, PostgreSQL, MongoDB, and more |
-| 🏗️ **Architecture Diagrams** | Generates dependency graphs and visual architecture diagrams |
-| 📄 **README Extraction** | Fetches and renders the repository README with syntax-highlighted code blocks |
-| 📊 **Commit Analytics** | Visualizes commit history, frequency, and contribution graphs |
-| 🤖 **AI Chatbot (RAG)** | Ask natural-language questions about any repository |
-| ⚡ **Instant Reloads** | PostgreSQL-backed cache skips re-analysis on unchanged repositories |
+  [![Live App](https://img.shields.io/badge/Live-rexplain.vercel.app-060f30?style=flat&logo=vercel)](https://rexplain.vercel.app)
+  [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat&logo=python&logoColor=white)]()
+  [![FastAPI](https://img.shields.io/badge/FastAPI-0.135-009688?style=flat&logo=fastapi&logoColor=white)]()
+  [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)]()
+  [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Cached%20RAG-336791?style=flat&logo=postgresql&logoColor=white)]()
+</div>
 
 ---
 
-## 🧱 Tech Stack
+## See it in Action
 
-### Backend
-- **FastAPI** — REST API framework
-- **PostgreSQL + SQLAlchemy** — persistent storage and ORM
-- **SentenceTransformers** (`all-MiniLM-L6-v2`) — embedding generation
-- **Groq API** — LLM inference
-- **Graphviz** — architecture diagram rendering
-- **GitHub REST API** — repository metadata and tree fetching
-- **Docker** — containerized deployment
+<div align="center">
+  <img src="./docs/assets/walkthrough.gif" alt="RExplain UI Walkthrough" width="100%" />
+</div>
 
-### Frontend
-- **React + Vite** — fast frontend build
-- **TailwindCSS** — utility-first styling
-- **Framer Motion** — animations
-- **React Markdown** — README rendering
-- **Axios** — HTTP client
+**[Try RExplain live at rexplain.vercel.app](https://rexplain.vercel.app)**
 
 ---
 
-## 🚀 How It Works
+## What Is RExplain?
 
+Jumping into an unfamiliar repository usually means opening twenty browser tabs, hunting through nested folders, and guessing which service actually talks to the database.
+
+RExplain takes any public GitHub URL and turns it into a visual workspace in seconds. It scans the file tree, detects frameworks and databases across monorepos, maps out API endpoints, draws an interactive layer diagram, and lets you chat with a repository-aware AI assistant that remembers your thread across refreshes and sessions.
+
+### The Foundational Principle
+
+> **"Static analysis inspects the facts. Grounded AI explains the rest."**
+
+Instead of stuffing an entire repo blindly into an LLM prompt or cloning 200 MB of assets on every click, RExplain gathers real structural evidence first (manifests, folder depth, API decorators, database schemas, and commit metadata) and grounds every conversation on top of verified code chunks.
+
+---
+
+## System Architecture
+
+We split RExplain into an interactive visual workspace on the frontend and a metadata-first analysis and RAG pipeline on the backend, backed by PostgreSQL for instant reloads and persistent chat threads.
+
+### Component Block Diagram
+
+```mermaid
+graph TD
+    subgraph Frontend ["RExplain React Workspace (Cobalt Bust UI)"]
+        Hero["Landing Hero & Search"]
+        Stats["Scan Metrics, Charts & File Modal"]
+        Diagram["React Flow System Diagram"]
+        Sidebar["Workspace Sidebar & Thread Dock"]
+        Chat["Assistant Core (Streaming SSE Chat)"]
+    end
+
+    subgraph Backend ["FastAPI Backend Core"]
+        API["REST & SSE Routes"]
+        GH["GitHub Fetcher (Tree API + Raw Files + Clone Fallback)"]
+        Intel["Framework, Route & Folder Intelligence"]
+        Graph["Layer Graph Builder"]
+        RAG["RAG Retriever + Azure GPT-4.1-mini"]
+        Mem["Conversation Context Loader"]
+    end
+
+    subgraph External ["External Services & Persistence"]
+        GitHub["GitHub API & Raw Content"]
+        DB[("PostgreSQL (repo_cache + users/threads/messages)")]
+    end
+
+    Hero -->|POST /analyze/| API
+    API -->|Check Commit SHA| DB
+    API -->|Fetch Tree & Manifests| GH
+    GH <--> GitHub
+    GH --> Intel
+    Intel --> Graph
+    Graph --> Diagram
+    Intel --> Stats
+
+    Chat -->|GET /chat/stream + thread_id| API
+    API --> Mem
+    Mem <-->|Bounded History Window| DB
+    API --> RAG
+    RAG -->|History + Retrieved Chunks| Chat
+    Sidebar <-->|Threads & Repo History| DB
 ```
-GitHub URL
-   ↓
-Repository metadata extraction
-   ↓
-Selective file fetching (GitHub Tree API)
-   ↓
-Framework detection
-   ↓
-Architecture generation
-   ↓
-README + intelligence extraction
-   ↓
-RAG indexing
-   ↓
-Interactive AI chat
-```
 
----
+### Analysis & Follow-Up Chat Sequence
 
-## 🔑 Key Engineering Decisions
+Here is what happens under the hood when you paste a repo URL, inspect files, and ask follow-up questions inside a thread.
 
-### GitHub Tree API + Selective Fetching
-Instead of cloning entire repositories (which causes bottlenecks for large repos, binaries, `node_modules`, and datasets), RExplain:
+```mermaid
+sequenceDiagram
+    participant User as Developer
+    participant UI as React Frontend
+    participant API as FastAPI Backend
+    participant DB as PostgreSQL
+    participant GH as GitHub / git ls-remote
+    participant LLM as GPT-4.1-mini (Azure)
 
-- Fetches the repository tree structure via the GitHub API
-- Identifies and selectively retrieves only important files — `README`, `package.json`, `requirements.txt`, route files, configs, and manifests
-- Falls back to a shallow clone (`depth=1`) only if the API is unavailable
+    User->>UI: Paste GitHub URL
+    UI->>API: POST /analyze/
+    API->>GH: Fetch latest HEAD commit SHA
+    GH-->>API: Commit SHA
+    API->>DB: Probe repo_cache by URL + SHA
 
-**Result:** Fast analysis regardless of repository size, with no large clone delays.
+    alt Cache Hit (Unchanged Commit)
+        DB-->>API: Saved analysis + RAG embeddings
+        API-->>UI: Instant workspace payload (~2-3s)
+    else Cache Miss or New Commit
+        API->>GH: Trees API + parallel raw manifests/routes (clone fallback if needed)
+        API->>API: Detect stacks, routes, interactive tiers & RAG vectors
+        API->>DB: Save analysis + embeddings + chunks
+        API-->>UI: Full workspace payload
+    end
 
-### Persistent Embedding Cache
-Embeddings and chunk metadata are stored in PostgreSQL so repeated loads are instant:
-
-1. Fetch the latest commit SHA and compare with the cached SHA
-2. If **unchanged** → restore embeddings and chunks, skip full analysis
-3. If **changed** → run the full pipeline and persist the new state
-
-### Startup Model Loading
-The embedding model loads once at backend startup rather than per-request, eliminating timeout issues during AI chat.
-
----
-
-## 🤖 AI Chatbot (RAG)
-
-Users can ask natural-language questions about any analyzed repository:
-
-- *"What frameworks are used?"*
-- *"Where is the database set up?"*
-- *"How does authentication work?"*
-- *"What are the main API routes?"*
-
-**How it works:**
-1. Repository files are chunked and embedded using `all-MiniLM-L6-v2`
-2. On each question, relevant chunks are retrieved via semantic similarity search
-3. Retrieved context is passed to an LLM (Groq) for a grounded, repository-specific answer
-
----
-
-## 🏗️ Architecture
-
-```
-┌─────────────────────────────────┐
-│        React Frontend           │  ← Vercel
-│  (Analysis Panel + AI Chat)     │
-└────────────────┬────────────────┘
-                 │ HTTPS
-┌────────────────▼────────────────┐
-│        FastAPI Backend          │  ← Render (Docker)
-│  Analysis · RAG · Cache Layer   │
-└──────┬──────────────────┬───────┘
-       │                  │
-┌──────▼──────┐   ┌───────▼──────┐
-│  PostgreSQL  │   │  GitHub API  │
-│  (Neon)    │   │  Groq API    │
-└─────────────┘   └──────────────┘
+    User->>UI: Ask follow-up question in active thread
+    UI->>API: GET /chat/stream (Authorization + thread_id + question)
+    API->>DB: Load recent chronological turns (ownership + repo verified)
+    API->>API: Query RAG chunks using follow-up-aware retrieval
+    API->>LLM: System prompt + prior turns + chunks + current question
+    LLM-->>UI: Stream tokens + sources + confidence via SSE
+    UI->>API: POST /threads/{thread_id}/sync (persist turn)
 ```
 
 ---
 
-## ☁️ Deployment
+## Visual Walkthrough
 
-| Layer | Platform |
-|---|---|
-| Frontend | [Vercel](https://vercel.com) |
-| Backend | [Render](https://render.com) (Docker) |
-| Database | Neon PostgreSQL |
+### 1. Frosted Capabilities & Entry Overview
+![RExplain Capabilities Overview](./docs/assets/capabilities.jpg)
+The landing experience pairs a Cobalt Bust halftone backdrop with deep translucent glass cards so every section stays readable without heavy chrome or banners blocking the canvas.
 
-Docker is used for the backend because Graphviz requires system-level installation, which Render's standard Python runtime does not support natively.
+### 2. Full Workspace: Scan Metrics, Charts & Persistent Threads
+![RExplain Analysis Workspace](./docs/assets/analysis_workspace.jpg)
+On the left side, inspect your project file counts, language distribution bar charts, commit activity, detected stack badges (frontend, backend, and database), folder roles, and clickable entry points backed by direct `raw.githubusercontent.com` previews.
 
----
+### 3. Collapsible Thread Dock & Layered System Diagram
+<div align="center">
+  <img src="./docs/assets/diagram_sidebar.png" alt="Collapsed Dock and System Diagram" width="48%" />
+  <img src="./docs/assets/sidebar_expanded.png" alt="Expanded Workspace Sidebar" width="48%" />
+</div>
 
-## ⚠️ Known Limitations
+Your workspace sidebar collapses down into a compact quick-repo dock when you want more screen space, keeping multi-repo switching and conversation threads one click away beside the interactive React Flow architecture map.
 
-- **GitHub API Timeouts** — Very large repositories may be slower to analyze; retry logic and graceful fallbacks are in place
-- **Cold Starts** — Render's free tier sleeps inactive services; the first request after inactivity may take a few seconds longer
-
----
-
-## 🗺️ Roadmap
-
-- [ ] **Interactive Diagrams** — Replace Graphviz with React Flow for clickable, interactive dependency graphs
-- [ ] **Advanced RAG** — Hybrid retrieval, AST-aware chunking, reranking, and source citations
-- [ ] **Streaming Responses** — Real-time streaming AI chat
-- [ ] **Multi-Repository Analysis** — Analyze microservice ecosystems and org-wide dependency relationships
-- [ ] **Background Workers** — Celery + Redis for async job pipelines
+### 4. Multi-Turn Thread Memory & Grounded Citations
+![RExplain Multi-Turn Chat](./docs/assets/chat_memory.jpg)
+Assistant Core streams answers token by token with file citations (`auth.py`, `repositories.py`) and confidence badges. Every thread loads its chronological conversation history cleanly from PostgreSQL, isolated per user, thread, and repository so follow-up questions never lose context after a refresh or re-login.
 
 ---
 
+## Core Engines Under the Hood
 
+<div align="center">
 
-<p align="center">
-  <a href="https://rexplain.vercel.app">🚀 Try it live at rexplain.vercel.app</a>
-</p>
+| Metadata-First Scanner | Architecture Tier Graph | Isolated Thread RAG |
+|:---:|:---:|:---:|
+| Reads GitHub Trees API + nested manifests in parallel before falling back to shallow clones | Packs active Frontend, Route, Backend, Data, and Infra columns cleanly with auto-fit zoom | Combines semantic/TF-IDF code chunks with bounded chronological chat turns from Postgres |
+| **Zero unnecessary cloning** | **Zero overlapping nodes** | **Zero cross-thread leakage** |
+
+</div>
+
+### Stack & Route Intelligence Highlights
+- **Monorepo-Aware Framework & Database Detection**: Parses nested `package.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml`, `Gemfile`, `schema.prisma`, `docker-compose.yml`, and `.env.example` files across frontend, backend, and DB layers (React, Next.js, Vue, Svelte, FastAPI, Django, Flask, Express, NestJS, Hono, Socket.io, Gin, PostgreSQL, Supabase, Prisma, Drizzle, MongoDB, Firebase, Redis, SQLAlchemy, SQLite).
+- **Multi-Framework API Route Extraction**: Extracts endpoints across FastAPI (`APIRouter` prefixes included), Flask, Django URLs, Express/Fastify/Hono routers, Next.js App Router (`app/api/**/route.ts`) & Pages Router, and Go HTTP routers.
+- **Rate-Limit & Auth Fallback**: Retries unauthenticated automatically if a `GITHUB_TOKEN` returns `401`, and falls back to `git ls-remote HEAD` for cache validation so repeat repo opens stay fast even under GitHub REST API rate limits.
+
+---
+
+## Problem Statement
+
+Reading an unfamiliar repository in your browser is slow:
+- How do you quickly tell what frontend, backend, and database a monorepo actually uses?
+- How do you map API endpoints, entry points, and folder responsibilities without cloning gigabytes of history?
+- How do you visualize system layers cleanly instead of squinting at crowded static PNG graphs?
+- How do you ask follow-up questions like *"Where is auth handled?"* -> *"Which file in that layer handles OAuth?"* without the AI forgetting what you just asked?
+
+**RExplain brings all of that into a single workspace.**
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| **Backend** | Python 3.11+ · FastAPI · Uvicorn |
+| **Database & Cache** | PostgreSQL · SQLAlchemy 2 · `psycopg[binary]` / `psycopg2-binary` |
+| **Auth** | Google OAuth 2.0 (`google-auth`) · JWT (`python-jose`) |
+| **AI & Retrieval** | Azure OpenAI (`gpt-4.1-mini`) · `SentenceTransformers` / HF API + TF-IDF Fallback |
+| **Analysis & Graphs** | GitHub Trees & Raw APIs · `git ls-remote` fallback · NetworkX · Graphviz |
+| **Frontend** | React 19 · TailwindCSS · React Flow (`@xyflow/react`) · Recharts · `react-markdown` |
+| **Deployment** | Vercel (Frontend) · Render Docker (Backend) |
+
+---
+
+## Quick Start
+
+### Option A: Docker (Backend Container)
+
+```bash
+git clone https://github.com/swaekaa/rexplain.git
+cd rexplain
+
+cp .env.example .env
+# Fill in AZURE_OPENAI_API_KEY, DATABASE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, JWT_SECRET
+
+docker build -t rexplain-api ./backend
+docker run --env-file .env -p 8000:10000 rexplain-api
+```
+
+### Option B: Local Development (Backend + Frontend)
+
+**1. Configure Environment Variables**
+```bash
+git clone https://github.com/swaekaa/rexplain.git
+cd rexplain
+cp .env.example .env
+```
+Update `.env` at the repo root with your keys (see [`GOOGLE_OAUTH_SETUP.md`](GOOGLE_OAUTH_SETUP.md) for Google Cloud Console setup), and create `frontend/.env`:
+```env
+REACT_APP_API_URL=http://localhost:8000
+```
+
+**2. Start the Backend**
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS / Linux
+
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+**Verify health and DB readiness:**
+```bash
+curl http://127.0.0.1:8000/health
+# {"status":"ok","db_url_set":true,"cache_db":true,"user_db":true,"db_error":null}
+```
+
+**3. Start the Frontend**
+In a second terminal:
+```bash
+cd frontend
+npm install
+npm start
+```
+Open `http://localhost:3000` in your browser.
+
+---
+
+## Running Tests
+
+Verify thread memory ordering, bounded context windows, and cross-user / cross-repo isolation:
+
+```bash
+python -m unittest discover -s backend/tests -v
+```
+
+Verify production frontend build:
+
+```bash
+cd frontend
+CI=true npm run build
+```
+
+---
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/health` | Health probe plus PostgreSQL cache and user DB readiness |
+| `POST` | `/analyze/` | Run (or restore from cache) repository scan, stack detection, routes, diagram, and RAG store |
+| `POST` | `/chat/` | Ask a repository question with optional `thread_id` conversation context |
+| `GET` | `/chat/stream` | SSE streaming Q&A with optional authenticated `thread_id` history |
+| `POST` | `/files/content` | Fetch file preview content via `raw.githubusercontent.com` with Contents API fallback |
+| `GET` | `/auth/google` | Redirect to Google OAuth consent screen |
+| `GET` | `/auth/google/callback` | Exchange OAuth code, upsert user in Postgres, issue JWT |
+| `GET` | `/auth/me` | Return authenticated user profile |
+| `POST` | `/auth/logout` | Confirm logout on client session |
+| `GET` | `/repositories` | List repositories analyzed by the signed-in user |
+| `GET` | `/threads` | List conversation threads (optionally filtered by `repo_url`) |
+| `POST` | `/threads` | Create a new thread |
+| `PATCH` | `/threads/{thread_id}` | Rename a thread |
+| `DELETE` | `/threads/{thread_id}` | Delete a thread and cascade-remove its messages |
+| `GET` | `/threads/{thread_id}/messages` | Retrieve chronological messages for a thread |
+| `POST` | `/threads/{thread_id}/messages` | Persist user turn, query RAG with thread history, and save AI reply |
+| `POST` | `/threads/{thread_id}/sync` | Persist completed streaming Q&A turn to PostgreSQL |
+
+---
+
+## Key Project Files
+
+| File / Guide | Description |
+|--------------|-------------|
+| [`GOOGLE_OAUTH_SETUP.md`](GOOGLE_OAUTH_SETUP.md) | Step-by-step Google Cloud Console OAuth setup for local and Render |
+| [`render.yaml`](render.yaml) | Render Web Service and PostgreSQL blueprint |
+| [`backend/Dockerfile`](backend/Dockerfile) | Python 3.11 container setup with Graphviz and Git |
+| [`backend/app/routes/analyze.py`](backend/app/routes/analyze.py) | Cache probing, GitHub fast path / clone fallback, intelligence & RAG pipeline |
+| [`backend/app/services/dependency_parser.py`](backend/app/services/dependency_parser.py) | Unified multi-language & monorepo framework/database detector |
+| [`backend/app/services/graph_builder.py`](backend/app/services/graph_builder.py) | Non-overlapping tiered React Flow architecture graph builder |
+| [`backend/app/services/conversation_context.py`](backend/app/services/conversation_context.py) | Bounded thread history loader and follow-up retrieval query builder |
+| [`backend/tests/test_conversation_memory.py`](backend/tests/test_conversation_memory.py) | Automated unit & API tests for thread memory and isolation |
+| [`frontend/src/InteractiveDiagram.jsx`](frontend/src/InteractiveDiagram.jsx) | Interactive React Flow architecture diagram with file inspector |
+| [`frontend/src/WorkspaceSidebar.jsx`](frontend/src/WorkspaceSidebar.jsx) | Collapsible frosted sidebar and quick-repo dock |
+
+---
+
+## License
+
+MIT
