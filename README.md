@@ -14,8 +14,14 @@
 
 ## See it in Action
 
+### Main Landing Experience
 <div align="center">
-  <img src="./docs/assets/walkthrough.gif" alt="RExplain UI Walkthrough" width="100%" />
+  <img src="./docs/assets/landing.gif" alt="RExplain Landing Page" width="100%" />
+</div>
+
+### Running a Repository Walkthrough
+<div align="center">
+  <img src="./docs/assets/repo_walkthrough.gif" alt="RExplain Running a Repository" width="100%" />
 </div>
 
 **[Try RExplain live at rexplain.vercel.app](https://rexplain.vercel.app)**
@@ -125,28 +131,29 @@ sequenceDiagram
 
 ## Visual Walkthrough
 
-### 1. Frosted Capabilities & Entry Overview
+### 1. Cobalt Bust Hero & Frosted Capabilities
+![RExplain Landing Hero](./docs/assets/landing_hero.jpg)
+
 ![RExplain Capabilities Overview](./docs/assets/capabilities.jpg)
 
 The landing experience pairs a Cobalt Bust halftone backdrop with deep translucent glass cards so every section stays readable without heavy chrome or banners blocking the canvas.
 
-### 2. Full Workspace: Scan Metrics, Charts & Persistent Threads
-![RExplain Analysis Workspace](./docs/assets/analysis_workspace.jpg)
+### 2. Full Workspace: Scan Metrics & File Distribution
+![RExplain Analysis Overview](./docs/assets/analysis_overview.png)
 
-On the left side, inspect your project file counts, language distribution bar charts, commit activity, detected stack badges (frontend, backend, and database), folder roles, and clickable entry points backed by direct `raw.githubusercontent.com` previews.
+Inspect your repository file counts, extension breakdown bars, commit activity, detected tech stack badges (frontend, backend, and database), and clickable entry points backed by direct `raw.githubusercontent.com` previews.
 
-### 3. Collapsible Thread Dock & Layered System Diagram
-<div align="center">
-  <img src="./docs/assets/diagram_sidebar.png" alt="Collapsed Dock and System Diagram" width="48%" />
-  <img src="./docs/assets/sidebar_expanded.png" alt="Expanded Workspace Sidebar" width="48%" />
-</div>
+### 3. Interactive Architecture Diagram & API Surface
+![RExplain System Diagram](./docs/assets/system_diagram.png)
 
-Your workspace sidebar collapses down into a compact quick-repo dock when you want more screen space, keeping multi-repo switching and conversation threads one click away beside the interactive React Flow architecture map.
+![RExplain API Surface](./docs/assets/api_surface.png)
+
+Every analyzed repo is organized into non-overlapping Frontend, API Routes, Backend, Data/DB, and DevOps tiers powered by React Flow with click-to-inspect source files and extracted HTTP routes.
 
 ### 4. Multi-Turn Thread Memory & Grounded Citations
-![RExplain Multi-Turn Chat](./docs/assets/chat_memory.jpg)
+![RExplain Multi-Turn Chat](./docs/assets/chat_followup.png)
 
-Assistant Core streams answers token by token with file citations (`auth.py`, `repositories.py`) and confidence badges. Every thread loads its chronological conversation history cleanly from PostgreSQL, isolated per user, thread, and repository so follow-up questions never lose context after a refresh or re-login.
+Assistant Core streams answers token by token alongside confidence badges and clickable file citations (`repositories.py`, `chat.py`). Every thread loads its chronological conversation history cleanly from PostgreSQL, isolated per user, thread, and repository so follow-up questions never lose context after a refresh or re-login.
 
 ---
 
