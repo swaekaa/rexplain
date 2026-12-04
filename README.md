@@ -127,10 +127,12 @@ sequenceDiagram
 
 ### 1. Frosted Capabilities & Entry Overview
 ![RExplain Capabilities Overview](./docs/assets/capabilities.jpg)
+
 The landing experience pairs a Cobalt Bust halftone backdrop with deep translucent glass cards so every section stays readable without heavy chrome or banners blocking the canvas.
 
 ### 2. Full Workspace: Scan Metrics, Charts & Persistent Threads
 ![RExplain Analysis Workspace](./docs/assets/analysis_workspace.jpg)
+
 On the left side, inspect your project file counts, language distribution bar charts, commit activity, detected stack badges (frontend, backend, and database), folder roles, and clickable entry points backed by direct `raw.githubusercontent.com` previews.
 
 ### 3. Collapsible Thread Dock & Layered System Diagram
@@ -143,6 +145,7 @@ Your workspace sidebar collapses down into a compact quick-repo dock when you wa
 
 ### 4. Multi-Turn Thread Memory & Grounded Citations
 ![RExplain Multi-Turn Chat](./docs/assets/chat_memory.jpg)
+
 Assistant Core streams answers token by token with file citations (`auth.py`, `repositories.py`) and confidence badges. Every thread loads its chronological conversation history cleanly from PostgreSQL, isolated per user, thread, and repository so follow-up questions never lose context after a refresh or re-login.
 
 ---
