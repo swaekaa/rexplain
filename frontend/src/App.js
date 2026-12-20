@@ -1549,6 +1549,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                   content={result.readme}
                   repoUrl={currentRepoUrl || repoUrl}
                   defaultBranch={result.metadata?.default_branch || "HEAD"}
+                  commitSha={result.commit_sha || ""}
                   theme={theme}
                 />
               )}

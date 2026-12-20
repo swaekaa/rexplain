@@ -170,13 +170,13 @@ def _parse_repo_url(repo_url: str) -> tuple[str, str]:
     return parts[-2], parts[-1].replace(".git", "")
 
 
-def _fetch_raw_file(owner: str, repo: str, path: str) -> tuple[str, str | None]:
+def _fetch_raw_file(owner: str, repo: str, path: str, ref: str = "HEAD") -> tuple[str, str | None]:
     """
-    Fetch a single file from raw.githubusercontent.com.
-    Returns (path, content_or_None).
-    HEAD ref works for both 'main' and 'master' branches.
+    Fetch a single file from raw.githubusercontent.com for a specific git ref.
+    Pinning ref to a commit SHA bypasses Fastly's 5-minute branch/HEAD CDN cache.
     """
-    url = f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/{path}"
+    target_ref = ref or "HEAD"
+    url = f"https://raw.githubusercontent.com/{owner}/{repo}/{target_ref}/{path}"
     try:
         r = github_get(url, timeout=FILE_TIMEOUT, accept_json=False)
         if r.status_code == 200:
@@ -186,7 +186,7 @@ def _fetch_raw_file(owner: str, repo: str, path: str) -> tuple[str, str | None]:
     return path, None
 
 
-def _fetch_file_tree(owner: str, repo: str) -> list[str] | None:
+def _fetch_file_tree(owner: str, repo: str, ref: str = "HEAD") -> list[str] | None:
     """
     Call GitHub Trees API to get every file path in the repo as a list.
     Returns None on failure (rate limit, private repo, network error).
@@ -194,9 +194,10 @@ def _fetch_file_tree(owner: str, repo: str) -> list[str] | None:
     Note: 'truncated' is True for repos with > 100,000 files.
     We still use the partial list, which covers 99%+ of real repos.
     """
+    target_ref = ref or "HEAD"
     url = (
         f"https://api.github.com/repos/{owner}/{repo}"
-        f"/git/trees/HEAD?recursive=1"
+        f"/git/trees/{target_ref}?recursive=1"
     )
     try:
         r = github_get(url, timeout=TREE_TIMEOUT, accept_json=True)
@@ -251,7 +252,7 @@ def _build_scan_data(paths: list[str]) -> dict:
 # Public API
 # ---------------------------------------------------------------------------
 
-def fetch_repo_fast(repo_url: str) -> tuple[dict, dict] | tuple[None, None]:
+def fetch_repo_fast(repo_url: str, ref: str = "HEAD") -> tuple[dict, dict] | tuple[None, None]:
     """
     Attempt a fast, clone-free analysis of a public GitHub repository.
 
@@ -267,9 +268,11 @@ def fetch_repo_fast(repo_url: str) -> tuple[dict, dict] | tuple[None, None]:
     except (IndexError, ValueError):
         return None, None
 
+    target_ref = ref or "HEAD"
+
     # ── Step 1: File tree (gives us counts + language breakdown) ──────────
     t0 = time.perf_counter()
-    paths = _fetch_file_tree(owner, repo)
+    paths = _fetch_file_tree(owner, repo, ref=target_ref)
     print(f"[timing] tree API done in {time.perf_counter() - t0:.2f}s "
           f"({'truncated' if paths and len(paths) >= 100000 else f'{len(paths)} files' if paths else 'failed'})")
 
@@ -331,7 +334,7 @@ def fetch_repo_fast(repo_url: str) -> tuple[dict, dict] | tuple[None, None]:
 
     with ThreadPoolExecutor(max_workers=MAX_FILE_WORKERS) as pool:
         futures = {
-            pool.submit(_fetch_raw_file, owner, repo, fpath): fpath
+            pool.submit(_fetch_raw_file, owner, repo, fpath, target_ref): fpath
             for fpath in fetch_paths
         }
         for fut in as_completed(futures):

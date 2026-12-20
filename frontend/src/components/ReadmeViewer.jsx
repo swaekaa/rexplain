@@ -260,15 +260,18 @@ export default function ReadmeViewer({
   content,
   repoUrl,
   defaultBranch = "HEAD",
+  commitSha = "",
   theme = "light",
 }) {
   const [viewMode, setViewMode] = useState("rendered");
   const [zoomedImage, setZoomedImage] = useState(null);
+  // Pin raw media URLs to commit SHA when known so CDN caches update immediately after push
+  const assetRef = commitSha && commitSha !== "unknown" ? commitSha : defaultBranch;
 
   const components = useMemo(
     () => ({
       img({ src, alt, width, height, ...rest }) {
-        const resolved = resolveGitHubAssetUrl(src, repoUrl, defaultBranch);
+        const resolved = resolveGitHubAssetUrl(src, repoUrl, assetRef);
         const badge = isBadgeImage(resolved, alt, width, height);
 
         if (badge) {
@@ -372,7 +375,7 @@ export default function ReadmeViewer({
         );
       },
     }),
-    [repoUrl, defaultBranch, theme]
+    [repoUrl, defaultBranch, assetRef, theme]
   );
 
   if (!content) return null;

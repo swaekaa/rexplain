@@ -141,6 +141,7 @@ def analyze_repo(
                         result = dict(cached["analysis"])
                         result["rag_ready"]   = rag_ready
                         result["cache_hit"]   = True
+                        result.setdefault("commit_sha", stored_sha)
 
                         # Rebuild interactive_graph if it's absent (cached before feature was added)
                         # or empty (graph builder previously returned no nodes).
@@ -183,7 +184,8 @@ def analyze_repo(
         file_contents_map: dict | None = None
 
         # ── 2. Fast path: GitHub API ───────────────────────────────────────────
-        scan_data, file_contents = fetch_repo_fast(repo_url)
+        fetch_ref = latest_sha if latest_sha != "unknown" else "HEAD"
+        scan_data, file_contents = fetch_repo_fast(repo_url, ref=fetch_ref)
 
         if scan_data is not None and file_contents is not None:
             print(f"[timing] fast fetch done in {time.perf_counter() - t0:.2f}s")
@@ -386,6 +388,7 @@ def analyze_repo(
             "metadata":           metadata,
             "rag_ready":          rag_ready,
             "cache_hit":          False,
+            "commit_sha":         latest_sha,
             "interactive_graph":  interactive_graph,
         }
 
