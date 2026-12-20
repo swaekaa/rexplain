@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bgGrad" cx="35%" cy="28%" r="76%">
+      <stop offset="0%" stop-color="#ffc1a3" />
+      <stop offset="52%" stop-color="#f29478" />
+      <stop offset="100%" stop-color="#e06f54" />
+    </radialGradient>
+    <linearGradient id="dinoBody" x1="25%" y1="15%" x2="78%" y2="88%">
+      <stop offset="0%" stop-color="#96e4ff" />
+      <stop offset="60%" stop-color="#64caf5" />
+      <stop offset="100%" stop-color="#45b0e3" />
+    </linearGradient>
+    <linearGradient id="dinoBelly" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c9f2ff" />
+      <stop offset="100%" stop-color="#9ce3fc" />
+    </linearGradient>
+    <radialGradient id="topGloss" cx="34%" cy="24%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <clipPath id="circleClip">
+      <circle cx="128" cy="128" r="120" />
+    </clipPath>
+  </defs>
+
+  <!-- Crisp Circular Badge -->
+  <circle cx="128" cy="128" r="120" fill="url(#bgGrad)" />
+  <circle cx="128" cy="128" r="120" fill="url(#topGloss)" />
+
+  <g clip-path="url(#circleClip)">
+    <!-- Dorsal Spikes (uniform crisp rounded scales along crest, back, and tail) -->
+    <g fill="#f0faff" stroke="#182430" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 96 58 C 91 42, 106 39, 113 54 Z" />
+      <path d="M 116 55 C 122 40, 136 44, 132 60 Z" />
+      <path d="M 134 69 C 149 62, 157 74, 142 86 Z" />
+      <path d="M 142 96 C 158 92, 163 106, 147 115 Z" />
+      <path d="M 149 124 C 166 121, 170 135, 155 144 Z" />
+      <path d="M 162 146 C 180 139, 187 154, 170 165 Z" />
+      <path d="M 178 166 C 194 159, 201 172, 187 182 Z" />
+    </g>
+
+    <!-- Back Leg (behind body for clean depth) -->
+    <path
+      d="M 103 176 L 103 200 C 103 207, 119 207, 119 200 L 121 178 Z"
+      fill="#4aaee0"
+      stroke="#182430"
+      stroke-width="6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Dino Main Silhouette -->
+    <path
+      d="M 100 54
+         C 77 55, 58 72, 60 91
+         C 62 106, 80 109, 96 107
+         C 98 115, 92 127, 89 138
+         C 84 155, 90 176, 108 186
+         C 114 189, 121 190, 128 190
+         L 128 205
+         C 128 212, 145 212, 147 205
+         L 148 189
+         C 167 195, 189 194, 206 184
+         C 192 181, 177 166, 163 145
+         C 150 126, 143 99, 136 74
+         C 132 59, 116 53, 100 54 Z"
+      fill="url(#dinoBody)"
+      stroke="#182430"
+      stroke-width="6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Soft Belly Accent (no messy overlapping line) -->
+    <path
+      d="M 97 132
+         C 91 151, 95 170, 109 180
+         C 115 184, 122 184, 124 180
+         C 112 170, 108 153, 111 136 Z"
+      fill="url(#dinoBelly)"
+    />
+
+    <!-- Front Thigh Hint -->
+    <path
+      d="M 148 189 C 149 175, 144 164, 134 159"
+      fill="none"
+      stroke="#182430"
+      stroke-width="5.5"
+      stroke-linecap="round"
+    />
+
+    <!-- Cute Tiny Arm -->
+    <path
+      d="M 103 123
+         C 91 128, 78 135, 80 142
+         C 82 148, 94 143, 106 135"
+      fill="url(#dinoBody)"
+      stroke="#182430"
+      stroke-width="5.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Eye + Tiny Specular Catchlight -->
+    <circle cx="85" cy="79" r="5" fill="#182430" />
+    <circle cx="83.4" cy="77.2" r="1.6" fill="#ffffff" />
+  </g>
+
+  <!-- Crisp Outer Rim -->
+  <circle cx="128" cy="128" r="118.5" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="3" />
+  <circle cx="128" cy="128" r="120" fill="none" stroke="rgba(24,36,48,0.16)" stroke-width="1.5" />
+</svg>

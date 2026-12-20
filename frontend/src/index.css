@@ -207,9 +207,14 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  background-color: var(--bg-page);
+  overscroll-behavior: none;
+}
+
 body {
   font-family: 'Inter', sans-serif;
-  background-color: var(--bg-page);
   color: var(--text-primary);
 }
 
@@ -265,6 +270,84 @@ body {
   animation: shimmer 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* ── Among Us Style File Transfer Loader ──────────────────────────────────── */
+.transfer-packet {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-fill-mode: both;
+}
+
+@keyframes filePacketFlyA {
+  0% {
+    transform: translate3d(-44px, -50%, 0) scale(0.82) rotate(-4deg);
+    opacity: 0;
+  }
+  16% {
+    transform: translate3d(calc(16cqw - 34px), calc(-50% - 5px), 0) scale(0.92) rotate(-2deg);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(calc(50cqw - 18px), calc(-50% - 10px), 0) scale(1) rotate(1deg);
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(calc(84cqw - 4px), calc(-50% - 5px), 0) scale(0.92) rotate(3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(100cqw + 8px), -50%, 0) scale(0.82) rotate(5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes filePacketFlyB {
+  0% {
+    transform: translate3d(-44px, -50%, 0) scale(0.82) rotate(4deg);
+    opacity: 0;
+  }
+  16% {
+    transform: translate3d(calc(16cqw - 34px), calc(-50% + 5px), 0) scale(0.92) rotate(2deg);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(calc(50cqw - 18px), calc(-50% + 9px), 0) scale(0.98) rotate(-1deg);
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(calc(84cqw - 4px), calc(-50% + 5px), 0) scale(0.92) rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(100cqw + 8px), -50%, 0) scale(0.82) rotate(-5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes transferRailFlow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 28px 0;
+  }
+}
+
+@keyframes receiverPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0);
+  }
+  50% {
+    transform: scale(1.025);
+    box-shadow: 0 0 22px 2px var(--accent-soft);
+  }
+}
+
 /* ── Editorial Glass Surface (Analysis & App Views) ─────────────────────────── */
 .liquid-glass {
   background: var(--surface-card);
@@ -290,7 +373,7 @@ body {
 .snow-card {
   background: var(--snow-card);
   border: 1px solid var(--snow-border);
-  border-radius: 16px;
+  border-radius: 22px;
   backdrop-filter: blur(18px) saturate(135%);
   -webkit-backdrop-filter: blur(18px) saturate(135%);
   transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
@@ -487,13 +570,13 @@ textarea {
 
 .readme-prose pre {
   background: var(--prose-pre-bg);
-  border-left: 2px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid var(--snow-border);
   padding: 14px 16px;
   overflow-x: auto;
   font-size: 0.8rem;
   line-height: 1.6;
-  margin: 0.6rem 0;
-  border-radius: 0 4px 4px 0;
+  margin: 0;
+  border-radius: 12px;
 }
 
 .readme-prose pre code {
@@ -517,49 +600,87 @@ textarea {
 }
 
 .readme-prose blockquote {
-  border-left: 4px solid rgba(255, 255, 255, 0.25);
-  padding-left: 1rem;
+  border-left: 3px solid var(--accent-border);
+  background: var(--bg-subtle);
+  padding: 0.65rem 1rem;
+  border-radius: 0 10px 10px 0;
   color: var(--text-secondary);
-  margin: 0.6rem 0;
-  font-style: italic;
+  margin: 0.75rem 0;
 }
 
-.readme-prose img {
-  max-width: 100%;
-  border-radius: 4px;
-  margin: 0.5rem 0;
+.readme-prose details {
+  border: 1px solid var(--snow-border);
+  border-radius: 12px;
+  padding: 0.65rem 1rem;
+  margin: 0.75rem 0;
+  background: var(--bg-subtle);
+}
+
+.readme-prose summary {
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.readme-prose kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 0.78em;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-primary);
+  background: var(--snow-card);
+  border: 1px solid var(--snow-border-strong);
+  border-radius: 6px;
+}
+
+.readme-prose [align="center"] {
+  text-align: center;
+}
+
+.readme-prose [align="center"] img {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .readme-prose hr {
   border: none;
   border-top: 1px solid var(--prose-border);
-  margin: 1rem 0;
+  margin: 1.25rem 0;
 }
 
 .readme-prose table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
-  margin: 0.6rem 0;
+  font-size: 0.84rem;
+  margin: 0;
 }
 
 .readme-prose th {
-  border: 1px solid var(--prose-border);
-  padding: 6px 12px;
+  border-bottom: 1px solid var(--prose-border);
+  padding: 10px 14px;
   text-align: left;
   background: var(--bg-subtle);
   font-family: 'Manrope', sans-serif;
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
 }
 
 .readme-prose td {
-  border: 1px solid var(--prose-border);
-  padding: 6px 12px;
+  border-bottom: 1px solid var(--prose-border);
+  padding: 9px 14px;
   color: var(--text-secondary);
+}
+
+.readme-prose tr:last-child td {
+  border-bottom: none;
+}
+
+.readme-prose tbody tr:hover td {
+  background: var(--snow-row-hover);
 }
 
 /* ── Smooth Circular View Transition Ripple ────────────────────────────────── */

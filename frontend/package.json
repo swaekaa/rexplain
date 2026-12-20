@@ -10,12 +10,16 @@
     "@vercel/analytics": "^2.0.1",
     "@xyflow/react": "^12.10.2",
     "axios": "^1.13.6",
+    "mermaid": "^13.0.0",
     "motion": "^12.42.2",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-markdown": "^10.1.0",
     "react-scripts": "5.0.1",
     "recharts": "^3.8.1",
+    "rehype-raw": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
+    "remark-gfm": "^4.0.1",
     "web-vitals": "^2.1.4"
   },
   "scripts": {

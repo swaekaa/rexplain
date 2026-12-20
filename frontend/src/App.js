@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import ReactMarkdown from "react-markdown";
+import ReadmeViewer from "./components/ReadmeViewer";
 import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis, CartesianGrid } from "recharts";
 import InteractiveDiagram from "./InteractiveDiagram";
 import { getThemeConfig } from "./halftoneSamples";
@@ -9,8 +9,9 @@ import { HalftoneBackdrop } from "./components/HalftoneTheme";
 import ThemeToggle from "./components/ThemeToggle";
 import { CodeTypeAnimation } from "./components/ui/code-type-animation";
 import { TiltCard } from "./components/ui/tilt-card";
+import GradualBlur from "./components/ui/GradualBlur";
 import { AnimatedListItem } from "./components/magicui/AnimatedList";
-import AnimatedCircularProgressBar from "./components/magicui/AnimatedCircularProgressBar";
+import RepoTransferLoader from "./components/ui/RepoTransferLoader";
 import UserMenu from "./UserMenu";
 import WorkspaceSidebar from "./WorkspaceSidebar";
 import { useAuth } from "./AuthContext";
@@ -604,8 +605,6 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
 // ─── Loading State ──────────────────────────────────────────────────────────
 function LoadingState({ repoUrl, theme = "light", toggleTheme, backdropRef }) {
   const [waking, setWaking] = useState(false);
-  const accentColor = theme === "dark" ? "#fb923c" : "#ea580c";
-  const trackColor = theme === "dark" ? "rgba(251,146,60,0.16)" : "rgba(234,88,12,0.16)";
 
   useEffect(() => {
     const handleWaking = () => setWaking(true);
@@ -619,8 +618,8 @@ function LoadingState({ repoUrl, theme = "light", toggleTheme, backdropRef }) {
       {/* Floating Controls (No Top Banner) */}
       <div className="fixed top-4 left-5 z-50">
         <div className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2">
-          <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
-          <span className="font-headline font-bold text-xs tracking-tight text-primary">RExplain</span>
+          <img src="/logo.svg" alt="RExplain" className="h-5 w-5 rounded-full object-contain flex-shrink-0" />
+          <span className="font-headline font-bold text-xs tracking-tight text-primary leading-none">RExplain</span>
         </div>
       </div>
       <div className="fixed top-4 right-5 z-50 flex items-center gap-2.5">
@@ -628,64 +627,25 @@ function LoadingState({ repoUrl, theme = "light", toggleTheme, backdropRef }) {
         <UserMenu />
       </div>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-6 bg-transparent relative">
-        <div className="w-full max-w-2xl flex flex-col items-center z-10">
-          <div className="text-center space-y-8 mb-16">
-            <div className="flex flex-col items-center">
-              {/* Animated circular progress — replaces the spinning dot */}
-              <div className="mb-8">
-                <AnimatedCircularProgressBar
-                  value={waking ? 45 : 72}
-                  size={72}
-                  stroke={5}
-                  color={accentColor}
-                  trackColor={trackColor}
-                  label={waking ? "…" : undefined}
-                  animate
-                  duration={2000}
-                />
-              </div>
-
-              <div className="space-y-4 md:space-y-6">
-                <div className="inline-flex items-center gap-2 md:gap-3 justify-center">
-                  <div className="w-6 md:w-8 h-[1px] animate-pulse" style={{ background: accentColor }}></div>
-                  <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold animate-pulse" style={{ color: accentColor }}>System Insight</span>
-                </div>
-                <h1 className="text-4xl md:text-5xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary animate-breathing">
-                  {waking ? "Waking Backend" : "Analyzing"}<br />Repository
-                </h1>
-                <p className="text-secondary font-body text-sm md:text-base leading-relaxed font-light max-w-sm mx-auto opacity-80 px-4">
-                  {waking ? "Render free tier takes ~50s to wake up. Retrying..." : "Mapping structural architecture and functional logic pathways."}
-                </p>
-              </div>
-            </div>
+      <main className="flex-1 flex flex-col items-center justify-center px-4 md:px-6 bg-transparent relative">
+        <div className="w-full max-w-2xl flex flex-col items-center z-10 gap-5">
+          <div className="text-center space-y-2 mb-1">
+            <h1 className="text-3xl md:text-4xl font-headline font-extrabold tracking-tight leading-tight text-primary">
+              {waking ? "Waking Backend Engine" : "Analyzing Repository"}
+            </h1>
+            <p className="text-secondary font-body text-xs md:text-sm max-w-md mx-auto">
+              {waking
+                ? "Render free tier takes ~50s on cold start. Transfer resumes automatically."
+                : "Streaming repository files and architecture graphs into RExplain."}
+            </p>
           </div>
 
-          <div className="w-64 h-[1px] bg-primary/10 overflow-hidden relative mb-16">
-            <div className="absolute inset-0 w-1/3 h-full bg-[var(--accent)] animate-shimmer"></div>
-          </div>
-
-          <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
-              <div className="flex justify-between items-start">
-                <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Repository</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[var(--accent)] transition-colors">folder</span>
-              </div>
-              <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">{repoName}</span>
-            </div>
-            <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
-              <div className="flex justify-between items-start">
-                <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Source</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[var(--accent)] transition-colors">cloud</span>
-              </div>
-              <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">GitHub URL</span>
-            </div>
-          </div>
+          <RepoTransferLoader repoName={repoName} waking={waking} />
         </div>
 
         {/* Footer (Mini) */}
-        <footer className="absolute bottom-8 left-0 right-0 text-center bg-transparent">
-          <p className="text-[10px] text-secondary/30 uppercase tracking-[0.2em] font-bold">© 2026 • RExplain AI Systems</p>
+        <footer className="absolute bottom-6 left-0 right-0 text-center bg-transparent">
+          <p className="text-[10px] text-secondary/40 uppercase tracking-[0.2em] font-bold">© 2026 • RExplain AI Systems</p>
         </footer>
       </main>
     </div>
@@ -1003,8 +963,8 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: "transparent", position: "relative" }}>
-      {/* Snow Right Rail Sub-header */}
-      <div className="h-12 px-4 flex items-center justify-between border-b border-[var(--snow-border)] flex-shrink-0 relative z-20">
+      {/* Snow Right Rail Header */}
+      <div className="h-11 px-4 flex items-center justify-between border-b border-[var(--snow-border)] flex-shrink-0 relative z-20">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
           <span className="font-headline font-semibold text-xs text-primary">Assistant Core</span>
@@ -1012,7 +972,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
         <button
           onClick={handleResetChat}
           title="New Thread"
-          className="px-2 py-1 rounded-lg text-secondary hover:text-primary hover:bg-[var(--snow-row-hover)] transition-colors flex items-center gap-1 text-[11px] font-medium"
+          className="px-2.5 py-1 rounded-full text-secondary hover:text-primary hover:bg-[var(--snow-row-hover)] transition-colors flex items-center gap-1 text-[11px] font-medium cursor-pointer"
         >
           <span className="material-symbols-outlined !text-[15px]">add</span>
           <span>New</span>
@@ -1025,64 +985,78 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 scroll-hide">
-        {!workspaceProps?.loadingMessages && messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full gap-3 py-10 text-center">
-            <div className="w-10 h-10 rounded-xl snow-card flex items-center justify-center">
-              <span className="material-symbols-outlined text-xl text-[var(--accent)]">forum</span>
+      <div className="relative flex-1 min-h-0 overflow-hidden">
+        <div className="h-full overflow-y-auto px-4 py-4 space-y-3 scroll-hide">
+          {!workspaceProps?.loadingMessages && messages.length === 0 && (
+            <div className="flex flex-col items-center justify-center h-full gap-3 py-10 text-center">
+              <div className="w-10 h-10 rounded-xl snow-card flex items-center justify-center">
+                <span className="material-symbols-outlined text-xl text-[var(--accent)]">forum</span>
+              </div>
+              <p className="text-xs text-secondary max-w-[210px] font-body leading-relaxed">
+                Ask about files, functions, frameworks, API routes, or architecture.
+              </p>
             </div>
-            <p className="text-xs text-secondary max-w-[210px] font-body leading-relaxed">
-              Ask about files, functions, frameworks, API routes, or architecture.
-            </p>
-          </div>
-        )}
+          )}
 
-        {messages.map((msg, i) => (
-          <div key={msg._id ?? i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            {msg.role === "user" && (
-              <div
-                className="px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[88%] border border-[var(--snow-border)] text-primary font-body text-[13px] leading-relaxed"
-                style={{ background: "var(--snow-card-tint-1)" }}
-              >
-                {msg.text}
-              </div>
-            )}
-            {msg.role === "assistant" && (
-              <div
-                className="px-3.5 py-3 rounded-2xl rounded-tl-sm max-w-[92%] border text-primary font-body text-[13px] leading-relaxed"
-                style={{ background: "var(--snow-card)", borderColor: "var(--snow-border)" }}
-              >
-                <AssistantBubble msg={msg} isLatest={i === latestAssistantIdx} />
-              </div>
-            )}
-            {msg.role === "error" && (
-              <div className="p-3.5 rounded-xl max-w-[90%] bg-red-500/10 border border-red-500/20 text-red-500 font-body text-xs leading-relaxed">
-                ⚠️ {msg.text}
-              </div>
-            )}
-          </div>
-        ))}
+          {messages.map((msg, i) => (
+            <div key={msg._id ?? i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              {msg.role === "user" && (
+                <div
+                  className="px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[88%] border border-[var(--snow-border)] text-primary font-body text-[13px] leading-relaxed"
+                  style={{ background: "var(--snow-card-tint-1)" }}
+                >
+                  {msg.text}
+                </div>
+              )}
+              {msg.role === "assistant" && (
+                <div
+                  className="px-3.5 py-3 rounded-2xl rounded-tl-sm max-w-[92%] border text-primary font-body text-[13px] leading-relaxed"
+                  style={{ background: "var(--snow-card)", borderColor: "var(--snow-border)" }}
+                >
+                  <AssistantBubble msg={msg} isLatest={i === latestAssistantIdx} />
+                </div>
+              )}
+              {msg.role === "error" && (
+                <div className="p-3.5 rounded-xl max-w-[90%] bg-red-500/10 border border-red-500/20 text-red-500 font-body text-xs leading-relaxed">
+                  ⚠️ {msg.text}
+                </div>
+              )}
+            </div>
+          ))}
 
-        <div ref={bottomRef} />
+          <div ref={bottomRef} />
+        </div>
+        <GradualBlur position="top" height="2.75rem" strength={1.2} layers={6} curve="bezier" exponential autoHide zIndex={10} />
+        <GradualBlur position="bottom" height="2.75rem" strength={1.2} layers={6} curve="bezier" exponential autoHide zIndex={10} />
       </div>
 
-      <div className="p-3.5 border-t border-[var(--snow-border)] flex-shrink-0 pb-[env(safe-area-inset-bottom,14px)] relative z-20">
-        <div className="relative flex items-end gap-2 snow-card p-1.5 pl-3">
+      <div
+        className="p-3 border-t border-[var(--snow-border)] flex-shrink-0 relative z-20"
+        style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}
+      >
+        <div className="flex items-center gap-2 rounded-full border border-[var(--snow-border-strong)] bg-[var(--snow-card)] backdrop-blur-xl pl-4 pr-1.5 py-1.5 min-h-[46px] transition-colors focus-within:border-[var(--accent-border)]">
           <textarea
             rows={1}
-            className="w-full bg-transparent border-none text-[13px] py-1.5 focus:outline-none focus:ring-0 placeholder:text-tertiary text-primary font-body resize-none overflow-hidden min-h-[34px] max-h-[110px]"
+            className="w-full block bg-transparent border-none text-[13px] focus:outline-none focus:ring-0 placeholder:text-tertiary text-primary font-body resize-none overflow-hidden max-h-[110px]"
+            style={{
+              padding: 0,
+              margin: 0,
+              lineHeight: "22px",
+              minHeight: "22px",
+              height: input ? undefined : "22px",
+            }}
             placeholder="Ask about architecture..."
             value={input}
             onChange={e => {
               setInput(e.target.value);
-              e.target.style.height = 'auto';
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 110)}px`;
+              e.target.style.height = "22px";
+              e.target.style.height = `${Math.max(22, Math.min(e.target.scrollHeight, 110))}px`;
             }}
             onKeyDown={handleKey}
             disabled={asking}
           />
           <button
-            className="w-8 h-8 flex-shrink-0 bg-[var(--accent)] text-[var(--accent-fg)] rounded-xl flex items-center justify-center hover:opacity-90 transition-all disabled:opacity-40 active:scale-95"
+            className="w-8 h-8 flex-shrink-0 bg-[var(--accent)] text-[var(--accent-fg)] rounded-full flex items-center justify-center hover:opacity-90 transition-all disabled:opacity-40 active:scale-95 cursor-pointer"
             onClick={ask}
             disabled={asking || !input.trim()}
             aria-label="Send message"
@@ -1104,7 +1078,6 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
     selectRepo, selectThread, createThread, renameThread, deleteThread, currentRepoUrl
   } = workspaceProps || {};
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [chatPanelOpen, setChatPanelOpen] = useState(true);
 
   const fw = result.framework_detection || {};
   const scan = result.scan_results || {};
@@ -1113,7 +1086,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
   const repoName = repoUrl.replace("https://github.com/", "").replace("http://github.com/", "");
   const [ownerName, shortRepoName] = repoName.includes("/") ? repoName.split("/") : ["github", repoName];
 
-  const [splitPct, setSplitPct] = useState(66);
+  const [splitPct, setSplitPct] = useState(70);
   const [previewFile, setPreviewFile] = useState(null);
   const [diagramView, setDiagramView] = useState("interactive");
   const dragging = useRef(false);
@@ -1131,7 +1104,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
       if (!dragging.current || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const pct = ((e.clientX - rect.left) / rect.width) * 100;
-      setSplitPct(Math.min(78, Math.max(48, pct)));
+      setSplitPct(Math.min(74, Math.max(50, pct)));
     };
     const onUp = () => {
       if (dragging.current) {
@@ -1188,7 +1161,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
   ];
 
   return (
-    <div className="font-body antialiased h-[100dvh] overflow-hidden flex flex-row bg-transparent relative z-10">
+    <div className="font-body antialiased h-[100dvh] overflow-hidden flex flex-row bg-transparent relative z-10 p-2 md:p-2.5 gap-2 md:gap-2.5">
       {/* Left Column: Snow Navigation Sidebar (authenticated desktop) */}
       {isAuthenticated && !isMobile && (
         <WorkspaceSidebar
@@ -1225,69 +1198,62 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
         />
       )}
 
-      {/* Right Shell: Top Header Bar + Analytics & Assistant Split */}
+      {/* Floating Top-Right Pill Controls (No Top Bar) */}
+      <div className="fixed top-4 right-5 z-40 flex items-center gap-2">
+        <button
+          onClick={onReset}
+          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs font-medium text-primary hover:scale-[1.02] transition-all cursor-pointer"
+          title="Start a new analysis"
+        >
+          <span className="material-symbols-outlined text-[var(--accent)] !text-[15px]">add_circle</span>
+          <span className="hidden sm:inline">New Analysis</span>
+        </button>
+        <ThemeToggle theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
+        <UserMenu />
+      </div>
+
+      {/* Right Shell: Analytics & Assistant Split */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        {/* Snow Top Utility Header Bar */}
-        <header className="h-14 flex-shrink-0 snow-rail border-b border-[var(--snow-border)] px-4 md:px-6 flex items-center justify-between gap-3 z-30">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {(!isAuthenticated || isMobile) && (
-              <button
-                onClick={onReset}
-                className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-[var(--snow-row-hover)] transition-colors flex-shrink-0"
-                title="Back to RExplain home"
-              >
-                <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-md object-contain" />
-                <span className="font-headline font-semibold text-xs text-primary hidden sm:inline">RExplain</span>
-              </button>
-            )}
-
-            {/* Snow Breadcrumb */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs min-w-0">
-              <span className="text-tertiary hidden sm:inline">Repositories</span>
-              <span className="text-tertiary hidden sm:inline">/</span>
-              <span className="text-tertiary truncate hidden md:inline">{ownerName}</span>
-              <span className="text-tertiary hidden md:inline">/</span>
-              <span className="font-semibold text-primary truncate">{shortRepoName}</span>
-              <span className="ml-1.5 px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-mono text-[10px] font-semibold flex-shrink-0">
-                {result._elapsed || "~5"}s
-              </span>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={onReset}
-              className="snow-card hover:bg-[var(--snow-row-hover)] px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-medium text-primary transition-colors cursor-pointer"
-              title="Start a new analysis"
-            >
-              <span className="material-symbols-outlined text-[var(--accent)] !text-[15px]">add_circle</span>
-              <span className="hidden sm:inline">New Analysis</span>
-            </button>
-            <ThemeToggle theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
-            <UserMenu />
-            {!isMobile && (
-              <button
-                onClick={() => setChatPanelOpen(o => !o)}
-                className="w-9 h-9 rounded-xl snow-card hover:bg-[var(--snow-row-hover)] flex items-center justify-center text-secondary hover:text-primary transition-colors"
-                title={chatPanelOpen ? "Hide Assistant panel" : "Show Assistant panel"}
-                aria-label="Toggle Assistant panel"
-              >
-                <span className="material-symbols-outlined !text-[18px]">dock_to_right</span>
-              </button>
-            )}
-          </div>
-        </header>
-
         {/* Main Workspace Split */}
-        <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden min-h-0">
+        <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden min-h-0 gap-1.5">
           {/* Center Analytics Dashboard */}
-          <main
-            style={isMobile || !chatPanelOpen
-              ? { width: '100%', flex: '1 1 0', overflowY: 'auto' }
-              : { flex: `0 0 ${splitPct}%`, width: `${splitPct}%`, overflowY: 'auto' }}
-            className="scroll-hide"
+          <div
+            style={
+              isMobile
+                ? { width: '100%', flex: '1 1 0' }
+                : { flex: `0 0 ${splitPct}%`, width: `${splitPct}%` }
+            }
+            className="relative overflow-hidden rounded-3xl min-w-0"
           >
-            <div className="w-full max-w-[1200px] mx-auto px-4 md:px-6 py-6 pb-24">
+            {/* Floating Top-Left Breadcrumb Capsule (above GradualBlur) */}
+            <div className="absolute top-3 left-4 md:left-6 z-30 w-fit pointer-events-auto">
+              <div className="liquid-capsule rounded-full px-3.5 py-1.5 flex items-center gap-2 text-xs max-w-[calc(100vw-2rem)]">
+                {(!isAuthenticated || isMobile) && (
+                  <button
+                    onClick={onReset}
+                    className="flex items-center gap-1.5 hover:opacity-80 transition-opacity flex-shrink-0 pr-2 border-r border-[var(--snow-border)]"
+                    title="Back to RExplain home"
+                  >
+                    <img src="/logo.svg" alt="RExplain" className="h-4 w-4 rounded-full object-contain flex-shrink-0" />
+                    <span className="font-headline font-semibold text-xs text-primary leading-none hidden sm:inline">RExplain</span>
+                  </button>
+                )}
+                <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-tertiary hidden sm:inline">Repositories</span>
+                  <span className="text-tertiary hidden sm:inline">/</span>
+                  <span className="text-tertiary truncate hidden md:inline">{ownerName}</span>
+                  <span className="text-tertiary hidden md:inline">/</span>
+                  <span className="font-semibold text-primary truncate">{shortRepoName}</span>
+                  <span className="ml-1 px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-mono text-[10px] font-semibold flex-shrink-0">
+                    {result._elapsed || "~5"}s
+                  </span>
+                </nav>
+              </div>
+            </div>
+
+            <main className="h-full w-full overflow-y-auto scroll-hide">
+            <div className="w-full max-w-[1200px] mx-auto px-4 md:px-6 pt-16 pb-24">
+
               {/* Overview Heading */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                 <div>
@@ -1302,7 +1268,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                   href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl snow-card snow-card-interactive text-xs font-medium text-primary w-fit"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full snow-card snow-card-interactive text-xs font-medium text-primary w-fit"
                 >
                   <span>View on GitHub</span>
                   <span className="material-symbols-outlined !text-[14px] text-[var(--accent)]">open_in_new</span>
@@ -1579,14 +1545,12 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
 
               {/* Row 6: README Documentation */}
               {result.readme && (
-                <section className="snow-card p-5 md:p-7 mb-6 overflow-x-auto">
-                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--snow-border)]">
-                    <h2 className="text-sm font-headline font-semibold text-primary">README · Documentation</h2>
-                  </div>
-                  <div className="readme-prose max-w-none text-sm">
-                    <ReactMarkdown>{result.readme}</ReactMarkdown>
-                  </div>
-                </section>
+                <ReadmeViewer
+                  content={result.readme}
+                  repoUrl={currentRepoUrl || repoUrl}
+                  defaultBranch={result.metadata?.default_branch || "HEAD"}
+                  theme={theme}
+                />
               )}
 
               {/* Footer */}
@@ -1595,9 +1559,12 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
               </footer>
             </div>
           </main>
+          <GradualBlur position="top" height="4rem" strength={1.4} layers={6} curve="bezier" exponential autoHide zIndex={20} />
+          <GradualBlur position="bottom" height="4rem" strength={1.4} layers={6} curve="bezier" exponential autoHide zIndex={20} />
+        </div>
 
           {/* Resizable Divider */}
-          {!isMobile && chatPanelOpen && (
+          {!isMobile && (
             <div
               onMouseDown={onDividerDown}
               className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-[var(--snow-row-hover)]"
@@ -1606,13 +1573,17 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
             </div>
           )}
 
-          {/* Right Column: Snow Assistant Inspector Rail */}
-          {!isMobile && chatPanelOpen && (
+          {/* Right Column: Compact Snow Assistant Rail (starts below top-right pills) */}
+          {!isMobile && (
             <aside
-              className="snow-rail border-l border-[var(--snow-border)]"
-              style={{ flex: `0 0 ${100 - splitPct}%`, width: `${100 - splitPct}%`, minWidth: 280, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+              className="snow-rail border border-[var(--snow-border)] rounded-3xl mt-14"
+              style={{ flex: "1 1 0%", minWidth: 240, overflow: "hidden", display: "flex", flexDirection: "column" }}
             >
-              <ChatSidebar repoUrl={result.repo_url || repoUrl} ragReady={result.rag_ready} workspaceProps={workspaceProps} />
+              <ChatSidebar
+                repoUrl={result.repo_url || repoUrl}
+                ragReady={result.rag_ready}
+                workspaceProps={workspaceProps}
+              />
             </aside>
           )}
         </div>

@@ -77,7 +77,7 @@ export default function WorkspaceSidebar({
 
   return (
     <aside
-      className="relative flex-shrink-0 h-full snow-rail border-r overflow-hidden z-20"
+      className="relative flex-shrink-0 h-full snow-rail border rounded-3xl overflow-hidden z-20"
       style={{
         width: collapsed ? 64 : 240,
         minWidth: collapsed ? 64 : 240,
@@ -107,7 +107,7 @@ export default function WorkspaceSidebar({
           aria-label="RExplain Home"
           className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-[var(--snow-row-hover)] transition-colors flex-shrink-0"
         >
-          <img src="/logo.png" alt="RExplain" className="w-5 h-5 rounded-md object-contain" />
+          <img src="/logo.svg" alt="RExplain" className="w-6 h-6 rounded-full object-contain drop-shadow-sm" />
         </button>
 
         <button
@@ -185,11 +185,11 @@ export default function WorkspaceSidebar({
           <button
             onClick={onReset}
             tabIndex={collapsed ? -1 : 0}
-            className="flex items-center gap-2.5 text-left hover:opacity-80 transition-opacity"
+            className="flex items-center gap-2.5 text-left hover:opacity-85 transition-opacity"
             title="Back to landing page"
           >
-            <img src="/logo.png" alt="RExplain" className="w-6 h-6 rounded-lg object-contain" />
-            <span className="font-headline font-semibold text-sm tracking-tight text-primary">
+            <img src="/logo.svg" alt="RExplain" className="w-7 h-7 rounded-full object-contain flex-shrink-0 drop-shadow-sm" />
+            <span className="font-headline font-semibold text-sm tracking-tight text-primary leading-none">
               RExplain
             </span>
           </button>
