@@ -1275,8 +1275,8 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                 </a>
               </div>
 
-              {/* Row 1: Snow 4-Column KPI Stat Cards */}
-              <section className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+              {/* Row 1: Snow 2x2 KPI Stat Cards */}
+              <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 {kpiCards.map((card) => (
                   <div
                     key={card.label}
