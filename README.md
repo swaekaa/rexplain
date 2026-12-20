@@ -50,9 +50,9 @@ We split RExplain into an interactive visual workspace on the frontend and a met
 
 ```mermaid
 graph TD
-    subgraph Frontend ["RExplain React Workspace (Cobalt Bust UI)"]
-        Hero["Landing Hero & Search"]
-        Stats["Scan Metrics, Charts & File Modal"]
+    subgraph Frontend ["RExplain React Workspace (Snow Glass UI)"]
+        Hero["Landing Hero, Light/Dark Ripple & 3D Cards"]
+        Stats["2x2 KPI Grid, Charts, README & File Modal"]
         Diagram["React Flow System Diagram"]
         Sidebar["Workspace Sidebar & Thread Dock"]
         Chat["Assistant Core (Streaming SSE Chat)"]
@@ -131,29 +131,36 @@ sequenceDiagram
 
 ## Visual Walkthrough
 
-### 1. Cobalt Bust Hero & Frosted Capabilities
-![RExplain Landing Hero](./docs/assets/landing_hero.jpg)
+### 1. Dithered Light & Dark Themes + Interactive Capabilities
+![RExplain Dark Landing Hero](./docs/assets/landing_hero.png)
 
-![RExplain Capabilities Overview](./docs/assets/capabilities.jpg)
+![RExplain Light Landing Hero](./docs/assets/landing_light.png)
 
-The landing experience pairs a Cobalt Bust halftone backdrop with deep translucent glass cards so every section stays readable without heavy chrome or banners blocking the canvas.
+![RExplain Capabilities Overview](./docs/assets/capabilities.png)
 
-### 2. Full Workspace: Scan Metrics & File Distribution
+The landing experience pairs custom dithered dark and light backdrops with a circular View Transition ripple toggle, frosted capability panels, and 3D tilt cards.
+
+### 2. Live Repository Transfer Loader
+![RExplain GitHub Transfer Loader](./docs/assets/loading_state.png)
+
+While scanning a repository, an Among Us inspired transfer progress card streams file packets from GitHub into RExplain alongside live file count and time telemetry.
+
+### 3. Full Workspace: 2x2 KPI Dashboard, Commit Activity & File Distribution
 ![RExplain Analysis Overview](./docs/assets/analysis_overview.png)
 
-Inspect your repository file counts, extension breakdown bars, commit activity, detected tech stack badges (frontend, backend, and database), and clickable entry points backed by direct `raw.githubusercontent.com` previews.
+Inspect your repository file counts, detected tech stack across a clean 2x2 Snow grid (frontend, backend, database, and scan count), commit activity, extension distribution bars with pill counts, floating navigation capsules, and a rendered GitHub README viewer.
 
-### 3. Interactive Architecture Diagram & API Surface
+### 4. Interactive Architecture Diagram, API Surface & Entry Points
 ![RExplain System Diagram](./docs/assets/system_diagram.png)
 
-![RExplain API Surface](./docs/assets/api_surface.png)
+![RExplain API Surface and Entry Points](./docs/assets/api_surface.png)
 
-Every analyzed repo is organized into non-overlapping Frontend, API Routes, Backend, Data/DB, and DevOps tiers powered by React Flow with click-to-inspect source files and extracted HTTP routes.
+Every analyzed repo is organized into non-overlapping Frontend, API Routes, Backend, Data/DB, and DevOps tiers powered by React Flow with click-to-inspect source files, extracted HTTP routes, and core entry points.
 
-### 4. Multi-Turn Thread Memory & Grounded Citations
+### 5. Multi-Turn Thread Memory & Grounded Citations
 ![RExplain Multi-Turn Chat](./docs/assets/chat_followup.png)
 
-Assistant Core streams answers token by token alongside confidence badges and clickable file citations (`repositories.py`, `chat.py`). Every thread loads its chronological conversation history cleanly from PostgreSQL, isolated per user, thread, and repository so follow-up questions never lose context after a refresh or re-login.
+Assistant Core streams answers token by token alongside confidence badges and clickable file citations (`repositories.py`, `dependency_parser.py`, `overview.md`). Every thread loads its chronological conversation history cleanly from PostgreSQL, isolated per user, thread, and repository so follow-up questions never lose context after a refresh or re-login.
 
 ---
 
