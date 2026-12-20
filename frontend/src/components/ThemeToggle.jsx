@@ -5,6 +5,7 @@
  * spreading smoothly from the button across the viewport.
  */
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 function SunIcon({ size = 17 }) {
   return (
@@ -64,17 +65,65 @@ export default function ThemeToggle({ theme, toggleTheme, backdropRef, className
   const handleClick = () => {
     if (pending.current) return;
     const nextTheme = isDark ? "light" : "dark";
+    const btn = btnRef.current;
+    let x = window.innerWidth - 48;
+    let y = 36;
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      x = r.left + r.width / 2;
+      y = r.top + r.height / 2;
+    }
+    const maxR =
+      Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      ) + 24;
 
-    if (backdropRef?.current?.startTransition) {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+    if (
+      !prefersReducedMotion &&
+      typeof document !== "undefined" &&
+      typeof document.startViewTransition === "function"
+    ) {
       pending.current = true;
-      const btn = btnRef.current;
-      let x = window.innerWidth / 2;
-      let y = 40;
-      if (btn) {
-        const r = btn.getBoundingClientRect();
-        x = r.left + r.width / 2;
-        y = r.top + r.height / 2;
-      }
+      document.documentElement.classList.add("theme-transitioning");
+      const transition = document.startViewTransition(() => {
+        flushSync(() => {
+          document.documentElement.dataset.theme = nextTheme;
+          toggleTheme(nextTheme);
+        });
+      });
+
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${maxR}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 680,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            }
+          );
+        })
+        .catch(() => {});
+
+      transition.finished.finally(() => {
+        document.documentElement.classList.remove("theme-transitioning");
+        pending.current = false;
+      });
+      return;
+    }
+
+    if (!prefersReducedMotion && backdropRef?.current?.startTransition) {
+      pending.current = true;
       backdropRef.current.startTransition(x, y, nextTheme, () => {
         toggleTheme(nextTheme);
         pending.current = false;
@@ -101,8 +150,8 @@ export default function ThemeToggle({ theme, toggleTheme, backdropRef, className
           position: "absolute",
           display: "flex",
           opacity: isDark ? 1 : 0,
-          transform: isDark ? "rotate(0deg) scale(1)" : "rotate(-90deg) scale(0.4)",
-          transition: "opacity 0.3s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)",
+          transform: isDark ? "rotate(0deg) scale(1)" : "rotate(-90deg) scale(0.45)",
+          transition: "opacity 0.42s ease, transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         <SunIcon size={16} />
@@ -114,8 +163,8 @@ export default function ThemeToggle({ theme, toggleTheme, backdropRef, className
           position: "absolute",
           display: "flex",
           opacity: isDark ? 0 : 1,
-          transform: isDark ? "rotate(90deg) scale(0.4)" : "rotate(0deg) scale(1)",
-          transition: "opacity 0.3s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)",
+          transform: isDark ? "rotate(90deg) scale(0.45)" : "rotate(0deg) scale(1)",
+          transition: "opacity 0.42s ease, transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         <MoonIcon size={16} />

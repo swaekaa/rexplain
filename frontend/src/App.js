@@ -2,15 +2,15 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
 import ReactMarkdown from "react-markdown";
-import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis, CartesianGrid } from "recharts";
 import InteractiveDiagram from "./InteractiveDiagram";
 import { getThemeConfig } from "./halftoneSamples";
 import { HalftoneBackdrop } from "./components/HalftoneTheme";
 import ThemeToggle from "./components/ThemeToggle";
 import { CodeTypeAnimation } from "./components/ui/code-type-animation";
+import { TiltCard } from "./components/ui/tilt-card";
 import { AnimatedListItem } from "./components/magicui/AnimatedList";
 import AnimatedCircularProgressBar from "./components/magicui/AnimatedCircularProgressBar";
-import ProgressiveBlur from "./components/magicui/ProgressiveBlur";
 import UserMenu from "./UserMenu";
 import WorkspaceSidebar from "./WorkspaceSidebar";
 import { useAuth } from "./AuthContext";
@@ -219,19 +219,21 @@ function CommitGraph({ commits, theme = "light" }) {
   const isDark = theme === "dark";
   const accent = isDark ? "#fb923c" : "#ea580c";
   const accentHover = isDark ? "#fdba74" : "#f97316";
-  const tooltipBg = isDark ? "#101018" : "#ffffff";
-  const tooltipBorder = isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)";
+  const tooltipBg = isDark ? "#141418" : "#ffffff";
+  const tooltipBorder = isDark ? "rgba(255,255,255,0.12)" : "rgba(28,28,28,0.10)";
   const tooltipText = isDark ? "#f8fafc" : "#0f172a";
   const axisColor = isDark ? "#94a3b8" : "#64748b";
+  const gridColor = isDark ? "rgba(255,255,255,0.06)" : "rgba(28,28,28,0.06)";
 
   return (
     <div className="h-[220px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
       <ResponsiveContainer width="100%" height={220} minWidth={0}>
-        <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-          <XAxis dataKey="date" stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-          <YAxis stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} allowDecimals={false} />
+        <LineChart data={data} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={gridColor} strokeDasharray="3 3" />
+          <XAxis dataKey="date" stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+          <YAxis stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} allowDecimals={false} />
           <Tooltip
-            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.45)' : '0 4px 20px rgba(15,23,42,0.10)' }}
+            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 12, color: tooltipText, fontSize: 12, boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.45)' : '0 8px 24px rgba(15,23,42,0.10)' }}
             itemStyle={{ color: accent }}
             formatter={(val) => [val, 'Commits']}
           />
@@ -239,8 +241,8 @@ function CommitGraph({ commits, theme = "light" }) {
             type="monotone"
             dataKey="count"
             stroke={accent}
-            strokeWidth={2.5}
-            dot={{ r: 3.5, fill: accent, strokeWidth: 0 }}
+            strokeWidth={2.25}
+            dot={{ r: 3, fill: accent, strokeWidth: 0 }}
             activeDot={{ r: 5.5, fill: accentHover }}
             isAnimationActive={false}
           />
@@ -258,20 +260,22 @@ function FileTypesGraph({ langs, theme = "light" }) {
 
   const isDark = theme === "dark";
   const accent = isDark ? "#fb923c" : "#ea580c";
-  const tooltipBg = isDark ? "#101018" : "#ffffff";
-  const tooltipBorder = isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)";
+  const tooltipBg = isDark ? "#141418" : "#ffffff";
+  const tooltipBorder = isDark ? "rgba(255,255,255,0.12)" : "rgba(28,28,28,0.10)";
   const tooltipText = isDark ? "#f8fafc" : "#0f172a";
   const axisColor = isDark ? "#94a3b8" : "#64748b";
+  const gridColor = isDark ? "rgba(255,255,255,0.06)" : "rgba(28,28,28,0.06)";
   const cursorFill = isDark ? "rgba(251,146,60,0.08)" : "rgba(234,88,12,0.06)";
 
   return (
-    <div className="h-[200px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
-      <ResponsiveContainer width="100%" height={200} minWidth={0}>
-        <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+    <div className="h-[220px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
+      <ResponsiveContainer width="100%" height={220} minWidth={0}>
+        <BarChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }} barSize={26}>
+          <CartesianGrid vertical={false} stroke={gridColor} strokeDasharray="3 3" />
           <XAxis dataKey="ext" stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <YAxis stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <Tooltip
-            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, color: tooltipText, fontSize: 12, boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.45)' : '0 4px 20px rgba(15,23,42,0.10)' }}
+            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 12, color: tooltipText, fontSize: 12, boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.45)' : '0 8px 24px rgba(15,23,42,0.10)' }}
             itemStyle={{ color: accent }}
             cursor={{ fill: cursorFill }}
           />
@@ -298,21 +302,21 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
         <UserMenu />
       </div>
 
-      {/* Hero Section (Left-aligned around Dither Mountain Backdrop) */}
-      <section className="relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 items-center justify-start py-16 md:py-20">
-        <div className="w-full max-w-7xl mx-auto relative flex">
-          <div className="flex flex-col w-full max-w-[640px] text-left items-start">
+      {/* Hero Section (Centered over Dither Mountain Backdrop) */}
+      <section className="relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 items-center justify-center py-16 md:py-20">
+        <div className="w-full max-w-5xl mx-auto relative flex justify-center">
+          <div className="flex flex-col w-full max-w-[720px] text-center items-center">
             <CodeTypeAnimation
               as="h1"
               text="RExplain"
-              className="mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold text-primary"
+              className="mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold text-primary text-center"
               style={{
                 fontSize: "clamp(3.75rem, 9.5vw, 7.25rem)",
               }}
             />
 
             <p
-              className="font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up text-primary"
+              className="font-headline font-bold max-w-xl mx-auto mb-8 leading-[1.14] tracking-tight animate-reveal-up text-primary text-center"
               style={{ fontSize: "clamp(1.35rem, 2.8vw, 2.25rem)", animationDelay: "0.14s" }}
             >
               Unfold any GitHub repository with{" "}
@@ -370,11 +374,11 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               )}
 
               {workspaceProps?.repositories?.length > 0 && (
-                <div className="mt-6 flex flex-col w-full justify-start">
+                <div className="mt-6 flex flex-col w-full items-center">
                   <span className="font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 text-secondary">
                     Recent Repositories
                   </span>
-                  <div className="flex flex-wrap gap-2 justify-start">
+                  <div className="flex flex-wrap gap-2 justify-center">
                     {workspaceProps.repositories.slice(0, 6).map(repo => {
                       const parts = repo.repo_url.replace(/\.git$/, "").split("/").filter(Boolean);
                       const name = parts[parts.length - 1] || repo.repo_url;
@@ -385,7 +389,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                             setRepoUrl(repo.repo_url);
                             onAnalyze(repo.repo_url);
                           }}
-                          className="px-3.5 py-1.5 rounded-full transition-all text-xs font-medium flex items-center gap-1.5 liquid-capsule text-primary"
+                          className="px-3.5 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-border)] text-xs font-medium flex items-center gap-1.5 liquid-capsule text-primary"
                         >
                           <span className="material-symbols-outlined text-[14px] opacity-75">history</span>
                           {name}
@@ -419,12 +423,17 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <AnimatedListItem delay={0}>
-              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+              <TiltCard
+                maxTilt={7}
+                scale={1.025}
+                glareColor={theme === "dark" ? "rgba(251, 146, 60, 0.16)" : "rgba(234, 88, 12, 0.13)"}
+                className={`p-7 rounded-[2.25rem] h-auto md:h-64 group cursor-default ${glassSectionClass}`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
                     System Intelligence
                   </span>
-                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 group-hover:text-[var(--accent)] group-hover:scale-110 transition-all duration-300">
                     account_tree
                   </span>
                 </div>
@@ -436,16 +445,21 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                     Visualize the skeleton of your project. We parse modules, API routes, and dependencies into an interactive map.
                   </p>
                 </div>
-              </div>
+              </TiltCard>
             </AnimatedListItem>
 
             <AnimatedListItem delay={90}>
-              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+              <TiltCard
+                maxTilt={7}
+                scale={1.025}
+                glareColor={theme === "dark" ? "rgba(251, 146, 60, 0.16)" : "rgba(234, 88, 12, 0.13)"}
+                className={`p-7 rounded-[2.25rem] h-auto md:h-64 group cursor-default ${glassSectionClass}`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
                     Cognitive Parsing
                   </span>
-                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 group-hover:text-[var(--accent)] group-hover:scale-110 transition-all duration-300">
                     neurology
                   </span>
                 </div>
@@ -457,16 +471,21 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                     Beyond syntax. RExplain surfaces the engineering intent behind folder structures, entry points, and data flow.
                   </p>
                 </div>
-              </div>
+              </TiltCard>
             </AnimatedListItem>
 
             <AnimatedListItem delay={180}>
-              <div className={`p-7 rounded-[2.25rem] flex flex-col justify-between h-auto md:h-64 group ${glassSectionClass}`}>
+              <TiltCard
+                maxTilt={7}
+                scale={1.025}
+                glareColor={theme === "dark" ? "rgba(251, 146, 60, 0.16)" : "rgba(234, 88, 12, 0.13)"}
+                className={`p-7 rounded-[2.25rem] h-auto md:h-64 group cursor-default ${glassSectionClass}`}
+              >
                 <div className="flex items-center justify-between">
                   <span className={`font-mono text-[10px] uppercase tracking-[0.24em] ${subInkClass}`}>
                     Zero Config
                   </span>
-                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 transition-opacity">
+                  <span className="material-symbols-outlined opacity-70 group-hover:opacity-100 group-hover:text-[var(--accent)] group-hover:scale-110 transition-all duration-300">
                     bolt
                   </span>
                 </div>
@@ -478,7 +497,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                     Paste any public GitHub URL and explore immediately. No local clone, no CLI setup, no indexing wait.
                   </p>
                 </div>
-              </div>
+              </TiltCard>
             </AnimatedListItem>
           </div>
         </div>
@@ -532,22 +551,27 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                 desc: "Take a high-altitude tour over React or FastAPI's architecture without reading 100,000 lines by hand.",
               },
             ].map((item) => (
-              <div
+              <TiltCard
                 key={item.title}
-                className={`p-6 rounded-[2rem] flex flex-col group ${glassSectionClass}`}
+                maxTilt={6}
+                scale={1.022}
+                glareColor={theme === "dark" ? "rgba(251, 146, 60, 0.15)" : "rgba(234, 88, 12, 0.12)"}
+                className={`p-6 rounded-[2rem] group cursor-default ${glassSectionClass}`}
               >
-                <div className="flex items-center gap-3.5 mb-3.5">
-                  <div className="w-9 h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-center flex-shrink-0 group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-fg)] group-hover:border-transparent transition-colors">
-                    <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
+                <div>
+                  <div className="flex items-center gap-3.5 mb-3.5">
+                    <div className="w-9 h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-center flex-shrink-0 group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-fg)] group-hover:border-transparent group-hover:scale-110 group-hover:-rotate-3 transition-all duration-300">
+                      <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
+                    </div>
+                    <h3 className="font-headline text-base font-bold leading-snug">
+                      {item.title}
+                    </h3>
                   </div>
-                  <h3 className="font-headline text-base font-bold leading-snug">
-                    {item.title}
-                  </h3>
+                  <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
+                    {item.desc}
+                  </p>
                 </div>
-                <p className={`font-body text-sm leading-relaxed font-light ${subInkClass}`}>
-                  {item.desc}
-                </p>
-              </div>
+              </TiltCard>
             ))}
           </div>
         </div>
@@ -979,15 +1003,19 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: "transparent", position: "relative" }}>
-      <div className="px-4 md:px-8 pt-16 md:pt-20 pb-3 md:pb-4 flex items-center justify-between border-b border-[var(--border-default)] flex-shrink-0 relative z-20 bg-transparent">
-        <div className="flex items-center gap-2 md:gap-3">
-          <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-[var(--accent-soft)] flex items-center justify-center">
-            <span className="material-symbols-outlined text-[var(--accent)] !text-base md:!text-lg">auto_awesome</span>
-          </div>
-          <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Assistant Core</span>
+      {/* Snow Right Rail Sub-header */}
+      <div className="h-12 px-4 flex items-center justify-between border-b border-[var(--snow-border)] flex-shrink-0 relative z-20">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
+          <span className="font-headline font-semibold text-xs text-primary">Assistant Core</span>
         </div>
-        <button onClick={handleResetChat} title="New Thread" className="text-secondary hover:text-[var(--accent)] transition-colors flex items-center justify-center p-1.5 md:p-2 rounded-lg hover:bg-primary/10 active:scale-95">
-          <span className="material-symbols-outlined">add</span>
+        <button
+          onClick={handleResetChat}
+          title="New Thread"
+          className="px-2 py-1 rounded-lg text-secondary hover:text-primary hover:bg-[var(--snow-row-hover)] transition-colors flex items-center gap-1 text-[11px] font-medium"
+        >
+          <span className="material-symbols-outlined !text-[15px]">add</span>
+          <span>New</span>
         </button>
       </div>
 
@@ -997,11 +1025,13 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-4 md:px-8 py-4 md:py-6 space-y-4 md:space-y-6 scroll-hide">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 scroll-hide">
         {!workspaceProps?.loadingMessages && messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full gap-4 opacity-70">
-            <span className="material-symbols-outlined text-3xl text-primary">forum</span>
-            <p className="text-xs text-primary text-center max-w-[200px] font-body leading-relaxed font-medium">
+          <div className="flex flex-col items-center justify-center h-full gap-3 py-10 text-center">
+            <div className="w-10 h-10 rounded-xl snow-card flex items-center justify-center">
+              <span className="material-symbols-outlined text-xl text-[var(--accent)]">forum</span>
+            </div>
+            <p className="text-xs text-secondary max-w-[210px] font-body leading-relaxed">
               Ask about files, functions, frameworks, API routes, or architecture.
             </p>
           </div>
@@ -1010,54 +1040,54 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
         {messages.map((msg, i) => (
           <div key={msg._id ?? i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             {msg.role === "user" && (
-              <div className="p-4 rounded-xl max-w-[85%] bg-primary/5 backdrop-blur-md border border-[var(--border-default)] text-primary font-body text-sm leading-relaxed">
+              <div
+                className="px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[88%] border border-[var(--snow-border)] text-primary font-body text-[13px] leading-relaxed"
+                style={{ background: "var(--snow-card-tint-1)" }}
+              >
                 {msg.text}
               </div>
             )}
             {msg.role === "assistant" && (
               <div
-                className="p-4 rounded-xl max-w-[85%] border backdrop-blur-md text-primary font-body text-sm leading-relaxed shadow-sm"
-                style={{ background: "var(--chat-ai-bg)", borderColor: "var(--chat-ai-border)" }}
+                className="px-3.5 py-3 rounded-2xl rounded-tl-sm max-w-[92%] border text-primary font-body text-[13px] leading-relaxed"
+                style={{ background: "var(--snow-card)", borderColor: "var(--snow-border)" }}
               >
                 <AssistantBubble msg={msg} isLatest={i === latestAssistantIdx} />
               </div>
             )}
             {msg.role === "error" && (
-              <div className="p-4 rounded-xl max-w-[85%] bg-red-500/10 border border-red-500/20 text-red-500 font-body text-sm leading-relaxed">
+              <div className="p-3.5 rounded-xl max-w-[90%] bg-red-500/10 border border-red-500/20 text-red-500 font-body text-xs leading-relaxed">
                 ⚠️ {msg.text}
               </div>
             )}
           </div>
         ))}
 
-
         <div ref={bottomRef} />
       </div>
 
-      <ProgressiveBlur direction="top" size={120} className="top-[110px]" zIndex={10} />
-      <ProgressiveBlur direction="bottom" size={160} className="bottom-[80px] md:bottom-[90px]" zIndex={10} />
-
-      <div className="p-4 md:p-6 bg-transparent border-t border-[var(--border-default)] flex-shrink-0 pb-[env(safe-area-inset-bottom,16px)] relative z-20 backdrop-blur-md">
-        <div className="relative group">
+      <div className="p-3.5 border-t border-[var(--snow-border)] flex-shrink-0 pb-[env(safe-area-inset-bottom,14px)] relative z-20">
+        <div className="relative flex items-end gap-2 snow-card p-1.5 pl-3">
           <textarea
             rows={1}
-            className="w-full bg-[color:var(--surface-input)] border border-[var(--border-default)] rounded-xl py-3 md:py-4 pl-4 md:pl-5 pr-12 md:pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--accent-border)] focus:border-[var(--accent-border)] transition-all placeholder:text-tertiary text-primary font-body resize-none overflow-hidden min-h-[48px] max-h-[120px]"
+            className="w-full bg-transparent border-none text-[13px] py-1.5 focus:outline-none focus:ring-0 placeholder:text-tertiary text-primary font-body resize-none overflow-hidden min-h-[34px] max-h-[110px]"
             placeholder="Ask about architecture..."
             value={input}
             onChange={e => {
               setInput(e.target.value);
               e.target.style.height = 'auto';
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 110)}px`;
             }}
             onKeyDown={handleKey}
             disabled={asking}
           />
           <button
-            className="absolute right-2 md:right-3 bottom-2 md:top-1/2 md:-translate-y-1/2 w-8 h-8 bg-[var(--accent)] text-[var(--accent-fg)] rounded-lg flex items-center justify-center hover:opacity-90 transition-all disabled:opacity-45 active:scale-95"
+            className="w-8 h-8 flex-shrink-0 bg-[var(--accent)] text-[var(--accent-fg)] rounded-xl flex items-center justify-center hover:opacity-90 transition-all disabled:opacity-40 active:scale-95"
             onClick={ask}
             disabled={asking || !input.trim()}
+            aria-label="Send message"
           >
-            <span className="material-symbols-outlined !text-sm">arrow_upward</span>
+            <span className="material-symbols-outlined !text-[16px]">arrow_upward</span>
           </button>
         </div>
       </div>
@@ -1065,7 +1095,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
   );
 }
 
-// ─── Analysis View — Split Screen ───────────────────────────────────────────
+// ─── Analysis View — Snow UI Kit 3-Column Dashboard ───────────────────────────
 
 function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl, theme = "light", toggleTheme, backdropRef }) {
   const { isAuthenticated } = useAuth();
@@ -1074,19 +1104,16 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
     selectRepo, selectThread, createThread, renameThread, deleteThread, currentRepoUrl
   } = workspaceProps || {};
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [chatPanelOpen, setChatPanelOpen] = useState(true);
 
   const fw = result.framework_detection || {};
   const scan = result.scan_results || {};
   const langs = Object.entries(scan.languages || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const commits = result.metadata?.commits || [];
   const repoName = repoUrl.replace("https://github.com/", "").replace("http://github.com/", "");
-  const stackItems = [
-    { label: "Backend", value: fw.backend_framework, icon: "terminal" },
-    { label: "Frontend", value: fw.frontend_framework, icon: "web_asset" },
-    { label: "Database", value: fw.database, icon: "database" },
-  ];
+  const [ownerName, shortRepoName] = repoName.includes("/") ? repoName.split("/") : ["github", repoName];
 
-  const [splitPct, setSplitPct] = useState(60);
+  const [splitPct, setSplitPct] = useState(66);
   const [previewFile, setPreviewFile] = useState(null);
   const [diagramView, setDiagramView] = useState("interactive");
   const dragging = useRef(false);
@@ -1104,8 +1131,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
       if (!dragging.current || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const pct = ((e.clientX - rect.left) / rect.width) * 100;
-      // Limits: analysis minimum 45%, chatbot minimum 20%
-      setSplitPct(Math.min(80, Math.max(45, pct)));
+      setSplitPct(Math.min(78, Math.max(48, pct)));
     };
     const onUp = () => {
       if (dragging.current) {
@@ -1128,356 +1154,473 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Close chat drawer when switching to desktop
   useEffect(() => { if (!isMobile) setChatOpen(false); }, [isMobile]);
 
+  const kpiCards = [
+    {
+      label: "Files Scanned",
+      value: (scan.total_files || 0).toLocaleString(),
+      sub: `${langs.length} filetypes`,
+      icon: "folder_copy",
+      bg: "var(--snow-card-tint-1)",
+    },
+    {
+      label: "Backend",
+      value: fw.backend_framework || "None",
+      sub: `${result.api_routes?.length || 0} API routes`,
+      icon: "terminal",
+      bg: "var(--snow-card)",
+    },
+    {
+      label: "Frontend",
+      value: fw.frontend_framework || "None",
+      sub: `${result.entry_points?.length || 0} entry points`,
+      icon: "web_asset",
+      bg: "var(--snow-card-tint-2)",
+    },
+    {
+      label: "Database",
+      value: fw.database || "None",
+      sub: `${commits.length} recent commits`,
+      icon: "database",
+      bg: "var(--snow-card)",
+    },
+  ];
+
   return (
-    <div className="text-on-background font-body antialiased h-[100dvh] overflow-hidden flex flex-col bg-transparent relative z-10">
-      {/* Floating Controls (No Top Banner) */}
-      <div className="fixed top-4 left-4 md:left-6 z-50 flex items-center gap-2">
-        <button
-          onClick={onReset}
-          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
-          title="Back to RExplain home"
-        >
-          <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
-          <span className="font-headline font-bold text-xs tracking-tight text-primary">
-            RExplain
-          </span>
-        </button>
-      </div>
+    <div className="font-body antialiased h-[100dvh] overflow-hidden flex flex-row bg-transparent relative z-10">
+      {/* Left Column: Snow Navigation Sidebar (authenticated desktop) */}
+      {isAuthenticated && !isMobile && (
+        <WorkspaceSidebar
+          currentRepoUrl={currentRepoUrl || repoUrl}
+          currentThreadId={currentThreadId}
+          onSelectRepo={(url) => {
+            if (setRepoUrl) setRepoUrl(url);
+            if (selectRepo) selectRepo(url);
+            if (analyze) analyze(url);
+          }}
+          onSelectThread={(t) => {
+            if (t.repo_url && t.repo_url !== (currentRepoUrl || repoUrl)) {
+              if (setRepoUrl) setRepoUrl(t.repo_url);
+              if (analyze) analyze(t.repo_url, t.id);
+            } else {
+              if (selectThread) selectThread(t);
+            }
+          }}
+          onNewThread={async () => {
+            if (createThread && selectThread) {
+              const thread = await createThread(repoUrl);
+              if (thread) selectThread(thread);
+            }
+          }}
+          onDeleteThread={(id) => { if (deleteThread) deleteThread(id); }}
+          onRenameThread={(id, title) => { if (renameThread) renameThread(id, title); }}
+          onReset={onReset}
+          threads={threads || []}
+          repositories={repositories || []}
+          loadingThreads={loadingThreads || false}
+          isRepoSwitching={workspaceProps?.isRepoSwitching || false}
+          collapsed={sidebarCollapsed}
+          onToggle={() => setSidebarCollapsed(c => !c)}
+        />
+      )}
 
-      <div className="fixed top-4 right-4 md:right-6 z-50 flex items-center gap-2.5">
-        <button
-          onClick={onReset}
-          className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
-          title="Start a new analysis"
-        >
-          <span className="material-symbols-outlined text-[var(--accent)] !text-sm">add_circle</span>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-            New Analysis
-          </span>
-        </button>
-        <ThemeToggle theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
-        <UserMenu />
-      </div>
-
-      <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden">
-        {/* Workspace Sidebar (authenticated users only) */}
-        {isAuthenticated && !isMobile && (
-          <WorkspaceSidebar
-            currentRepoUrl={currentRepoUrl || repoUrl}
-            currentThreadId={currentThreadId}
-            onSelectRepo={(url) => { 
-              if (setRepoUrl) setRepoUrl(url);
-              if (selectRepo) selectRepo(url); 
-              if (analyze) analyze(url);
-            }}
-            onSelectThread={(t) => {
-              if (t.repo_url && t.repo_url !== (currentRepoUrl || repoUrl)) {
-                // Always call analyze() so the analysis panel updates to the new repo.
-                // Backend caches results so this is fast for previously-analyzed repos.
-                if (setRepoUrl) setRepoUrl(t.repo_url);
-                if (analyze) analyze(t.repo_url, t.id);
-              } else {
-                if (selectThread) selectThread(t);
-              }
-            }}
-            onNewThread={async () => {
-              if (createThread && selectThread) {
-                const thread = await createThread(repoUrl);
-                if (thread) selectThread(thread);
-              }
-            }}
-            onDeleteThread={(id) => { if (deleteThread) deleteThread(id); }}
-            onRenameThread={(id, title) => { if (renameThread) renameThread(id, title); }}
-            threads={threads || []}
-            repositories={repositories || []}
-            loadingThreads={loadingThreads || false}
-            isRepoSwitching={workspaceProps?.isRepoSwitching || false}
-            collapsed={sidebarCollapsed}
-            onToggle={() => setSidebarCollapsed(c => !c)}
-          />
-        )}
-        {/* Main content columns */}
-        <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-        {/* Left Side: Analysis Content */}
-        <main
-          style={isMobile
-            ? { width: '100%', flex: '1 1 0', overflowY: 'auto' }
-            : { flex: `0 0 ${splitPct}%`, width: `${splitPct}%`, overflowY: 'auto' }}
-          className="scroll-hide md:border-r border-[var(--border-default)]"
-        >
-          <div className="w-full px-4 md:px-6 pt-20 md:pt-20 pb-28 md:pb-24 max-w-[100vw] overflow-x-hidden">
-
-            {/* Hero Analysis Header */}
-            <section className="mb-10 md:mb-16 space-y-3 md:space-y-4 animate-reveal-up">
-              <div className="inline-flex items-center gap-2 md:gap-3 mb-1">
-                <div className="w-6 md:w-8 h-[1px]" style={{ background: 'var(--accent)' }}></div>
-                <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold" style={{ color: 'var(--accent)' }}>Structural Mapping</span>
-              </div>
-              <h1 className="text-5xl md:text-7xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary break-all">
-                {repoName}
-              </h1>
-              <h2 className="text-2xl md:text-3xl font-headline font-bold tracking-tight text-secondary/80">
-                Repository Analysis
-              </h2>
-              <p className="text-primary font-body text-sm md:text-base leading-relaxed font-light break-words mt-4">
-                Breakdown of <a href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`} target="_blank" rel="noopener noreferrer" className="font-bold border-b pb-[1px] hover:opacity-80 transition-opacity duration-300 break-all" style={{ color: 'var(--accent)', borderColor: 'var(--accent-border)' }}>{repoName}</a>. Analyzed in <span className="font-medium text-primary drop-shadow-none">{result._elapsed || "~5"}s</span>.
-              </p>
-            </section>
-
-            {/* Repo Stats */}
-            <section className="mb-8 md:mb-12 animate-reveal-up" style={{ animationDelay: '0.2s' }}>
-              <div className="liquid-glass p-6 md:p-8 flex flex-col gap-4 md:gap-6 shadow-sm rounded-xl">
-                <div className="space-y-1">
-                  <span className="block text-[8px] md:text-[9px] uppercase tracking-[0.3em] text-secondary/60 font-bold">Comprehensive Scan</span>
-                  <h2 className="text-3xl md:text-4xl font-headline font-bold tracking-tight text-primary">
-                    {scan.total_files?.toLocaleString() || 0} <span className="text-lg md:text-xl font-light text-secondary/60 drop-shadow-none">files</span>
-                  </h2>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {langs.map(([ext, count]) => (
-                    <span key={ext} className="px-4 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-default)] text-secondary text-[9px] font-bold tracking-[0.1em] uppercase">
-                      {ext} ({count})
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* File Types Graph */}
-            {langs.length > 0 && (
-              <section className="mb-12">
-                <SectionHeader label="File Distribution" />
-                <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
-                  <FileTypesGraph langs={langs} theme={theme} />
-                </div>
-              </section>
+      {/* Right Shell: Top Header Bar + Analytics & Assistant Split */}
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        {/* Snow Top Utility Header Bar */}
+        <header className="h-14 flex-shrink-0 snow-rail border-b border-[var(--snow-border)] px-4 md:px-6 flex items-center justify-between gap-3 z-30">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {(!isAuthenticated || isMobile) && (
+              <button
+                onClick={onReset}
+                className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-[var(--snow-row-hover)] transition-colors flex-shrink-0"
+                title="Back to RExplain home"
+              >
+                <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-md object-contain" />
+                <span className="font-headline font-semibold text-xs text-primary hidden sm:inline">RExplain</span>
+              </button>
             )}
 
-            {/* Commit Activity Graph */}
-            <section className="mb-12">
-              <SectionHeader label="Commit Activity" />
-              <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
-                {commits && commits.length > 0 ? (
-                  <CommitGraph commits={commits} theme={theme} />
-                ) : (
-                  <div className="flex flex-col items-center gap-2 py-8 opacity-50">
-                    <span className="material-symbols-outlined text-3xl text-secondary">commit</span>
-                    <p className="text-secondary font-body text-sm">Re-analyze to load commit history</p>
-                  </div>
-                )}
-              </div>
-            </section>
+            {/* Snow Breadcrumb */}
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs min-w-0">
+              <span className="text-tertiary hidden sm:inline">Repositories</span>
+              <span className="text-tertiary hidden sm:inline">/</span>
+              <span className="text-tertiary truncate hidden md:inline">{ownerName}</span>
+              <span className="text-tertiary hidden md:inline">/</span>
+              <span className="font-semibold text-primary truncate">{shortRepoName}</span>
+              <span className="ml-1.5 px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-mono text-[10px] font-semibold flex-shrink-0">
+                {result._elapsed || "~5"}s
+              </span>
+            </nav>
+          </div>
 
-            {/* Tech Stack */}
-            <section className="mb-10 md:mb-16 animate-reveal-up" style={{ animationDelay: '0.4s' }}>
-              <SectionHeader label="Ecosystem" />
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-                {stackItems.map(({ label, value, icon }) => (
-                  <div key={label} className="liquid-glass p-5 md:p-6 h-auto sm:h-40 flex sm:flex-col justify-between items-center sm:items-stretch group rounded-xl gap-2 sm:gap-0">
-                    <div className="flex sm:justify-between items-center sm:items-start w-full sm:w-auto gap-3 sm:gap-0">
-                      <span className="material-symbols-outlined text-secondary/40 group-hover:text-[var(--accent)] transition-colors order-first sm:order-last">{icon}</span>
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">{label}</span>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={onReset}
+              className="snow-card hover:bg-[var(--snow-row-hover)] px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs font-medium text-primary transition-colors cursor-pointer"
+              title="Start a new analysis"
+            >
+              <span className="material-symbols-outlined text-[var(--accent)] !text-[15px]">add_circle</span>
+              <span className="hidden sm:inline">New Analysis</span>
+            </button>
+            <ThemeToggle theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
+            <UserMenu />
+            {!isMobile && (
+              <button
+                onClick={() => setChatPanelOpen(o => !o)}
+                className="w-9 h-9 rounded-xl snow-card hover:bg-[var(--snow-row-hover)] flex items-center justify-center text-secondary hover:text-primary transition-colors"
+                title={chatPanelOpen ? "Hide Assistant panel" : "Show Assistant panel"}
+                aria-label="Toggle Assistant panel"
+              >
+                <span className="material-symbols-outlined !text-[18px]">dock_to_right</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Main Workspace Split */}
+        <div ref={containerRef} className="flex flex-row flex-1 overflow-hidden min-h-0">
+          {/* Center Analytics Dashboard */}
+          <main
+            style={isMobile || !chatPanelOpen
+              ? { width: '100%', flex: '1 1 0', overflowY: 'auto' }
+              : { flex: `0 0 ${splitPct}%`, width: `${splitPct}%`, overflowY: 'auto' }}
+            className="scroll-hide"
+          >
+            <div className="w-full max-w-[1200px] mx-auto px-4 md:px-6 py-6 pb-24">
+              {/* Overview Heading */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-headline font-bold tracking-tight text-primary break-all">
+                    {repoName}
+                  </h1>
+                  <p className="text-xs text-secondary mt-0.5">
+                    Architectural overview and structural dependency intelligence
+                  </p>
+                </div>
+                <a
+                  href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl snow-card snow-card-interactive text-xs font-medium text-primary w-fit"
+                >
+                  <span>View on GitHub</span>
+                  <span className="material-symbols-outlined !text-[14px] text-[var(--accent)]">open_in_new</span>
+                </a>
+              </div>
+
+              {/* Row 1: Snow 4-Column KPI Stat Cards */}
+              <section className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+                {kpiCards.map((card) => (
+                  <div
+                    key={card.label}
+                    className="rounded-2xl p-5 border border-[var(--snow-border)] backdrop-blur-lg flex flex-col justify-between min-h-[112px] transition-transform hover:-translate-y-0.5"
+                    style={{ background: card.bg }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="text-xs font-medium text-secondary">{card.label}</span>
+                      <span className="material-symbols-outlined !text-[16px] text-tertiary">{card.icon}</span>
                     </div>
-                    <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary group-hover:text-[var(--accent)] transition-all duration-300 w-full text-right sm:text-left truncate">{value || "Not detected"}</span>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary truncate">
+                        {card.value}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-tertiary font-mono mt-1.5 truncate">
+                      {card.sub}
+                    </span>
                   </div>
                 ))}
-              </div>
-            </section>
+              </section>
 
-            {/* System Diagram */}
-            <section className="mb-16 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-              {/* Tab header */}
-              <div className="flex items-center gap-4 mb-8">
-                <div className="flex items-center gap-4 flex-1">
-                  <h3 className="text-[9px] uppercase tracking-[0.3em] text-secondary/60 font-bold whitespace-nowrap">System Diagram</h3>
-                  <div className="h-[1px] w-full bg-outline" />
+              {/* Row 2: Snow 2-Column Charts Split */}
+              <section className="grid grid-cols-1 xl:grid-cols-12 gap-4 mb-6">
+                {/* Commit Activity (7 cols) */}
+                <div className="xl:col-span-7 snow-card p-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-sm font-headline font-semibold text-primary">Commit Activity</h2>
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--snow-row-active)] text-[10px] font-mono text-secondary">
+                        {commits.length} recent
+                      </span>
+                    </div>
+                  </div>
+                  {commits && commits.length > 0 ? (
+                    <CommitGraph commits={commits} theme={theme} />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-2 h-[220px] opacity-55">
+                      <span className="material-symbols-outlined text-2xl text-secondary">commit</span>
+                      <p className="text-secondary font-body text-xs">Re-analyze to load commit history</p>
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center gap-1 bg-primary/5 border border-outline rounded-lg p-1 flex-shrink-0">
-                  <button
-                    onClick={() => setDiagramView("interactive")}
-                    className={`px-3 py-1.5 rounded text-[9px] font-bold uppercase tracking-widest transition-all ${diagramView === "interactive"
-                        ? "bg-[var(--accent)] text-[var(--accent-fg)]"
-                        : "text-secondary/40 hover:text-primary"
-                      }`}
-                  >
-                    Interactive
-                  </button>
-                  <button
-                    onClick={() => setDiagramView("static")}
-                    className={`px-3 py-1.5 rounded text-[9px] font-bold uppercase tracking-widest transition-all ${diagramView === "static"
-                        ? "bg-primary/10 text-primary"
-                        : "text-secondary/40 hover:text-primary"
-                      }`}
-                  >
-                    Classic
-                  </button>
-                </div>
-              </div>
 
-              {diagramView === "interactive" ? (
-                <div className="liquid-glass rounded-xl overflow-hidden">
-                  <InteractiveDiagram
-                    graphData={result.interactive_graph}
-                    fallbackData={result}
-                    onFileClick={(filePath) => setPreviewFile(filePath)}
-                    theme={theme}
-                  />
-                </div>
-              ) : (
-                <div className="rounded-xl overflow-x-auto scroll-hide" style={{ background: 'var(--diagram-bg)', border: '1px solid var(--diagram-border)', padding: '2rem' }}>
-                  <div className="min-w-max md:min-w-0 flex items-center justify-center" style={{ background: 'var(--diagram-bg)' }}>
-                    {result.diagram ? (
-                      <img src={result.diagram} alt="Architecture Diagram" className="max-w-none md:max-w-full h-auto object-contain rounded" style={{ display: 'block' }} />
+                {/* File Distribution (5 cols) */}
+                <div className="xl:col-span-5 snow-card p-5 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <h2 className="text-sm font-headline font-semibold text-primary">File Distribution</h2>
+                      <span className="text-[11px] font-mono text-tertiary">Top extensions</span>
+                    </div>
+                    {langs.length > 0 ? (
+                      <FileTypesGraph langs={langs} theme={theme} />
                     ) : (
-                      <div className="flex flex-col items-center gap-3 py-12 opacity-50">
-                        <span className="material-symbols-outlined text-3xl text-secondary">schema</span>
-                        <p className="text-secondary font-body text-sm font-medium tracking-wide">No system diagram available</p>
+                      <div className="flex items-center justify-center h-[220px] text-xs text-tertiary">
+                        No language breakdown
                       </div>
                     )}
                   </div>
+                  {langs.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-[var(--snow-border)]">
+                      {langs.map(([ext, count]) => (
+                        <span
+                          key={ext}
+                          className="px-2.5 py-0.5 rounded-md bg-[var(--snow-row-active)] text-secondary text-[10px] font-mono"
+                        >
+                          {ext} · {count}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </section>
+              </section>
 
-            {/* AI Explanation */}
-            <section className="mb-10 md:mb-16 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-              <SectionHeader label="AI Interpretation" />
-              <div className="liquid-glass p-6 md:p-8 rounded-xl">
-                <p className="text-sm font-body leading-[1.75] text-primary mb-5 font-light">{result.ai_explanation}</p>
-                {result.folder_explanations && Object.keys(result.folder_explanations).length > 0 && (
-                  <div className="flex flex-col gap-3 mb-4">
-                    {Object.entries(result.folder_explanations).slice(0, 4).map(([folder, desc]) => {
-                      const [label] = desc.split(" — ");
-                      return (
-                        <div key={folder} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-sm">
-                          <code className="w-fit text-[10px] font-bold uppercase tracking-widest bg-primary/5 border border-outline px-2 py-1 text-primary rounded">/{folder}</code>
-                          <span className="text-primary font-medium">{label}</span>
+              {/* Row 3: Interactive System Diagram Card */}
+              <section className="snow-card p-5 mb-6">
+                <div className="flex items-center justify-between gap-4 mb-4">
+                  <div>
+                    <h2 className="text-sm font-headline font-semibold text-primary">System Architecture</h2>
+                    <p className="text-[11px] text-tertiary">Click nodes or files to inspect source code</p>
+                  </div>
+                  <div className="flex items-center gap-1 bg-[var(--snow-row-active)] border border-[var(--snow-border)] rounded-xl p-1 flex-shrink-0">
+                    <button
+                      onClick={() => setDiagramView("interactive")}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-medium transition-all ${diagramView === "interactive"
+                          ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                          : "text-secondary hover:text-primary"
+                        }`}
+                    >
+                      Interactive
+                    </button>
+                    <button
+                      onClick={() => setDiagramView("static")}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-medium transition-all ${diagramView === "static"
+                          ? "bg-[var(--bg-surface)] text-primary shadow-sm"
+                          : "text-secondary hover:text-primary"
+                        }`}
+                    >
+                      Classic
+                    </button>
+                  </div>
+                </div>
+
+                {diagramView === "interactive" ? (
+                  <div className="rounded-xl overflow-hidden border border-[var(--snow-border)]">
+                    <InteractiveDiagram
+                      graphData={result.interactive_graph}
+                      fallbackData={result}
+                      onFileClick={(filePath) => setPreviewFile(filePath)}
+                      theme={theme}
+                    />
+                  </div>
+                ) : (
+                  <div className="rounded-xl overflow-x-auto scroll-hide border border-[var(--diagram-border)] p-6" style={{ background: 'var(--diagram-bg)' }}>
+                    <div className="min-w-max md:min-w-0 flex items-center justify-center">
+                      {result.diagram ? (
+                        <img src={result.diagram} alt="Architecture Diagram" className="max-w-none md:max-w-full h-auto object-contain rounded" style={{ display: 'block' }} />
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 py-12 opacity-50">
+                          <span className="material-symbols-outlined text-3xl text-secondary">schema</span>
+                          <p className="text-secondary font-body text-xs">No system diagram available</p>
                         </div>
-                      );
-                    })}
+                      )}
+                    </div>
                   </div>
                 )}
-                <div className="flex items-center gap-3 border-t border-outline pt-4">
-                  <span className="material-symbols-outlined text-secondary/40 text-sm">verified</span>
-                  <span className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.2em] text-secondary/40">Static Analysis • Pattern Detection</span>
-                </div>
-              </div>
-            </section>
-
-            {/* API Routes */}
-            {result.api_routes?.length > 0 && (
-              <section className="mb-10 md:mb-16 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-                <SectionHeader label={`API Surface · ${result.api_routes.length} routes`} />
-                <div className="flex flex-col gap-2">
-                  {result.api_routes.slice(0, 10).map((route, i) => {
-                    const [method, ...rest] = route.split(" ");
-                    const cls = methodBg(method);
-                    return (
-                      <div key={i} className="liquid-glass p-3 md:p-4 rounded-lg flex items-center gap-3 md:gap-4 overflow-hidden">
-                        <span className={`flex-shrink-0 text-[8px] md:text-[9px] font-headline font-bold uppercase tracking-widest px-2 md:px-3 py-1 rounded border ${cls} min-w-[48px] md:min-w-[54px] text-center`}>
-                          {method}
-                        </span>
-                        <code className="text-xs md:text-sm text-primary font-mono font-medium truncate">{rest.join(" ")}</code>
-                      </div>
-                    );
-                  })}
-                </div>
               </section>
-            )}
 
-            {/* Key Files */}
-            {result.important_files?.length > 0 && (
-              <section className="mb-10 md:mb-16 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-                <SectionHeader label="Core Entry Points" />
-                <div className="space-y-3">
-                  {result.important_files.slice(0, 6).map((file, i) => {
-                    const name = file.split("/").pop();
-                    const icon = name.includes("Dockerfile") ? "deployed_code" : file.startsWith(".github") ? "hub" : name.endsWith(".json") ? "data_object" : name.endsWith(".py") ? "terminal" : "description";
-                    return (
-                      <div key={i} onClick={() => setPreviewFile(file)} className="group liquid-glass p-4 md:p-5 rounded-xl flex justify-between items-center hover:bg-primary/[0.05] transition-all cursor-pointer">
-                        <div className="flex items-center gap-3 md:gap-4 overflow-hidden">
-                          <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-[var(--bg-subtle)] group-hover:bg-[var(--accent)] transition-colors rounded-lg">
-                            <span className="material-symbols-outlined text-secondary group-hover:text-[var(--accent-fg)] text-sm md:text-base">{icon}</span>
-                          </div>
-                          <div className="flex flex-col overflow-hidden">
-                            <span className="text-sm font-bold font-headline tracking-tight text-primary truncate">{name}</span>
-                            <span className="text-[9px] md:text-[10px] text-secondary/60 font-medium uppercase tracking-wider truncate">{file}</span>
-                          </div>
-                        </div>
-                        <span className="material-symbols-outlined text-secondary/30 group-hover:text-[var(--accent)] transition-all flex-shrink-0 ml-2">arrow_forward</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </section>
-            )}
-
-            {previewFile && <FilePreviewModal repoUrl={currentRepoUrl || repoUrl} filePath={previewFile} onClose={() => setPreviewFile(null)} />}
-
-
-
-            {/* Entry Points */}
-            {result.entry_points?.length > 0 && (
-              <section className="mb-10 md:mb-16 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-                <SectionHeader label="Entry Points" />
-                <div className="flex flex-wrap gap-2">
-                  {result.entry_points.map(ep => (
-                    <div key={ep} onClick={() => setPreviewFile(ep)}
-                      className="liquid-glass px-3 md:px-4 py-2 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-primary/5 transition-colors">
-                      <span className="material-symbols-outlined text-[var(--accent)] !text-sm md:!text-base">play_circle</span>
-                      <span className="text-xs md:text-sm font-medium text-primary font-body truncate">{ep}</span>
+              {/* Row 4: AI Interpretation + Folder Roles + Entry Points */}
+              <section className="grid grid-cols-1 xl:grid-cols-12 gap-4 mb-6">
+                <div className="xl:col-span-7 snow-card p-5 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <h2 className="text-sm font-headline font-semibold text-primary">AI Interpretation</h2>
+                      <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider">Static + Semantic</span>
                     </div>
-                  ))}
+                    <p className="text-[13px] font-body leading-relaxed text-secondary mb-4">
+                      {result.ai_explanation}
+                    </p>
+                    {result.folder_explanations && Object.keys(result.folder_explanations).length > 0 && (
+                      <div className="space-y-2 pt-3 border-t border-[var(--snow-border)]">
+                        {Object.entries(result.folder_explanations).slice(0, 5).map(([folder, desc]) => {
+                          const [label] = desc.split(" — ");
+                          return (
+                            <div key={folder} className="flex items-start gap-2.5 text-xs">
+                              <code className="px-2 py-0.5 rounded-md bg-[var(--snow-row-active)] text-primary font-mono text-[11px] flex-shrink-0">
+                                /{folder}
+                              </code>
+                              <span className="text-secondary leading-relaxed">{label}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  {result.entry_points?.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-[var(--snow-border)]">
+                      <div className="text-[11px] font-medium text-tertiary mb-2">Entry Points</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {result.entry_points.map(ep => (
+                          <button
+                            key={ep}
+                            onClick={() => setPreviewFile(ep)}
+                            className="px-2.5 py-1 rounded-lg bg-[var(--snow-row-active)] hover:bg-[var(--accent-soft)] text-primary hover:text-[var(--accent)] text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined !text-[14px] text-[var(--accent)]">play_circle</span>
+                            <span className="truncate max-w-[200px]">{ep}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* API Routes Snow List (5 cols) */}
+                <div className="xl:col-span-5 snow-card p-5 flex flex-col">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-sm font-headline font-semibold text-primary">API Surface</h2>
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--snow-row-active)] text-[10px] font-mono text-secondary">
+                      {result.api_routes?.length || 0} routes
+                    </span>
+                  </div>
+                  {result.api_routes?.length > 0 ? (
+                    <div className="divide-y divide-[var(--snow-border)] overflow-y-auto max-h-[290px] scroll-hide">
+                      {result.api_routes.slice(0, 12).map((route, i) => {
+                        const [method, ...rest] = route.split(" ");
+                        const cls = methodBg(method);
+                        return (
+                          <div key={i} className="py-2.5 flex items-center gap-2.5">
+                            <span className={`flex-shrink-0 text-[9px] font-headline font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${cls} min-w-[46px] text-center`}>
+                              {method}
+                            </span>
+                            <code className="text-xs text-primary font-mono truncate">{rest.join(" ")}</code>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center py-10 text-center opacity-55">
+                      <span className="material-symbols-outlined text-2xl text-tertiary mb-1">api</span>
+                      <p className="text-xs text-secondary">No HTTP endpoints detected</p>
+                    </div>
+                  )}
                 </div>
               </section>
-            )}
 
-            {/* README */}
-            {result.readme && (
-              <section className="mb-10 md:mb-16 animate-reveal-up" style={{ animationDelay: '0.6s' }}>
-                <SectionHeader label="README · Documentation" />
-                <div className="liquid-glass p-4 md:p-8 rounded-xl overflow-x-auto">
-                  <div className="readme-prose max-w-none text-sm md:text-base">
+              {/* Row 5: Core Entry Points — Snow Data Table */}
+              {result.important_files?.length > 0 && (
+                <section className="snow-card overflow-hidden mb-6">
+                  <div className="px-5 py-4 border-b border-[var(--snow-border)] flex items-center justify-between">
+                    <h2 className="text-sm font-headline font-semibold text-primary">Core Entry Points</h2>
+                    <span className="text-[11px] font-mono text-tertiary">Click any row to view source</span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[var(--snow-border)] text-[11px] font-medium text-tertiary">
+                          <th className="py-2.5 px-5 font-medium">File</th>
+                          <th className="py-2.5 px-4 font-medium">Path</th>
+                          <th className="py-2.5 px-4 font-medium hidden sm:table-cell">Type</th>
+                          <th className="py-2.5 px-5 text-right font-medium">Inspect</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--snow-border)] text-xs">
+                        {result.important_files.slice(0, 8).map((file, i) => {
+                          const name = file.split("/").pop();
+                          const ext = name.includes(".") ? `.${name.split(".").pop()}` : "config";
+                          const icon = name.includes("Dockerfile") ? "deployed_code" : file.startsWith(".github") ? "hub" : name.endsWith(".json") ? "data_object" : name.endsWith(".py") ? "terminal" : "description";
+                          return (
+                            <tr
+                              key={i}
+                              onClick={() => setPreviewFile(file)}
+                              className="group hover:bg-[var(--snow-row-hover)] transition-colors cursor-pointer"
+                            >
+                              <td className="py-3 px-5">
+                                <div className="flex items-center gap-2.5">
+                                  <span className="material-symbols-outlined !text-[16px] text-tertiary group-hover:text-[var(--accent)] transition-colors">
+                                    {icon}
+                                  </span>
+                                  <span className="font-medium text-primary truncate max-w-[180px]">{name}</span>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 font-mono text-[11px] text-secondary truncate max-w-[260px]">
+                                {file}
+                              </td>
+                              <td className="py-3 px-4 hidden sm:table-cell">
+                                <span className="px-2 py-0.5 rounded-md bg-[var(--snow-row-active)] text-secondary font-mono text-[10px]">
+                                  {ext}
+                                </span>
+                              </td>
+                              <td className="py-3 px-5 text-right">
+                                <span className="material-symbols-outlined !text-[15px] text-tertiary group-hover:text-[var(--accent)] transition-colors">
+                                  arrow_forward
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {previewFile && <FilePreviewModal repoUrl={currentRepoUrl || repoUrl} filePath={previewFile} onClose={() => setPreviewFile(null)} />}
+
+              {/* Row 6: README Documentation */}
+              {result.readme && (
+                <section className="snow-card p-5 md:p-7 mb-6 overflow-x-auto">
+                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--snow-border)]">
+                    <h2 className="text-sm font-headline font-semibold text-primary">README · Documentation</h2>
+                  </div>
+                  <div className="readme-prose max-w-none text-sm">
                     <ReactMarkdown>{result.readme}</ReactMarkdown>
                   </div>
-                </div>
-              </section>
-            )}
+                </section>
+              )}
 
-            {/* Footer (Mini) */}
-            <footer className="pt-12 text-center bg-transparent">
-              <p className="text-[10px] text-secondary/30 uppercase tracking-[0.2em] font-bold">© 2026 • RExplain AI Systems</p>
-            </footer>
+              {/* Footer */}
+              <footer className="pt-4 text-center">
+                <p className="text-[11px] text-tertiary">© 2026 · RExplain Architectural Intelligence</p>
+              </footer>
+            </div>
+          </main>
 
-            <ProgressiveBlur direction="bottom" size={100} zIndex={10} />
-          </div>
-        </main>
+          {/* Resizable Divider */}
+          {!isMobile && chatPanelOpen && (
+            <div
+              onMouseDown={onDividerDown}
+              className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-[var(--snow-row-hover)]"
+            >
+              <div className="w-0.5 h-10 rounded-full bg-[var(--snow-border)] pointer-events-none" />
+            </div>
+          )}
 
-        {/* DIVIDER */}
-        {!isMobile && (
-          <div
-            onMouseDown={onDividerDown}
-            className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-[var(--bg-subtle)]"
-          >
-            <div className="w-0.5 h-10 rounded-full bg-[var(--border-default)] pointer-events-none" />
-          </div>
-        )}
-
-        {/* Desktop: Right Side AI Chat */}
-        {!isMobile && (
-          <aside style={{ flex: `0 0 ${100 - splitPct}%`, width: `${100 - splitPct}%`, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <ChatSidebar repoUrl={result.repo_url || repoUrl} ragReady={result.rag_ready} workspaceProps={workspaceProps} />
-          </aside>
-        )}
+          {/* Right Column: Snow Assistant Inspector Rail */}
+          {!isMobile && chatPanelOpen && (
+            <aside
+              className="snow-rail border-l border-[var(--snow-border)]"
+              style={{ flex: `0 0 ${100 - splitPct}%`, width: `${100 - splitPct}%`, minWidth: 280, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
+              <ChatSidebar repoUrl={result.repo_url || repoUrl} ragReady={result.rag_ready} workspaceProps={workspaceProps} />
+            </aside>
+          )}
+        </div>
       </div>
 
       {/* Mobile: Floating Chat Button */}
       {isMobile && (
         <>
-          {/* FAB */}
           <button
             onClick={() => setChatOpen(true)}
             className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[var(--accent)] shadow-xl flex items-center justify-center active:scale-95 transition-transform"
@@ -1496,23 +1639,24 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
 
           {/* Slide-up drawer */}
           <div
-            className="fixed left-0 right-0 bottom-0 z-50 flex flex-col bg-background border-t border-outline rounded-t-2xl shadow-[0_-8px_40px_rgba(0,0,0,0.1)] transition-transform duration-300 ease-out"
+            className="fixed left-0 right-0 bottom-0 z-50 flex flex-col backdrop-blur-2xl border-t border-[var(--snow-border)] rounded-t-2xl shadow-[0_-8px_40px_rgba(0,0,0,0.18)] transition-transform duration-300 ease-out"
             style={{
               height: '85dvh',
+              background: "var(--modal-bg)",
               transform: chatOpen ? 'translateY(0)' : 'translateY(105%)',
             }}
           >
             {/* Drawer handle + header */}
-            <div className="flex items-center justify-between px-5 pt-4 pb-3 flex-shrink-0">
+            <div className="flex items-center justify-between px-5 pt-4 pb-3 flex-shrink-0 border-b border-[var(--snow-border)]">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-[var(--accent-soft)] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] flex items-center justify-center">
                   <span className="material-symbols-outlined text-[var(--accent)] !text-base">auto_awesome</span>
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-secondary/50">AI Assistant</span>
+                <span className="font-headline text-xs font-semibold text-primary">Assistant Core</span>
               </div>
               <button
                 onClick={() => setChatOpen(false)}
-                className="w-8 h-8 rounded-full bg-primary/5 flex items-center justify-center hover:bg-primary/10 transition-colors active:scale-95"
+                className="w-8 h-8 rounded-lg bg-[var(--snow-row-hover)] flex items-center justify-center hover:bg-[var(--snow-row-active)] transition-colors active:scale-95"
                 aria-label="Close chat"
               >
                 <span className="material-symbols-outlined text-secondary !text-lg">close</span>
@@ -1524,20 +1668,6 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
           </div>
         </>
       )}
-      </div>{/* end containerRef (sidebar + content) */}
-    </div>
-  );
-}
-
-// ─── Section header helper ──────────────────────────────────────────────────
-function SectionHeader({ label }) {
-  return (
-    <div className="flex items-center gap-4 mb-8">
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="w-1 h-3 rounded-full" style={{ background: 'var(--accent)', opacity: 0.85 }}></div>
-        <h3 className="text-[9px] uppercase tracking-[0.3em] text-secondary/60 font-bold whitespace-nowrap">{label}</h3>
-      </div>
-      <div className="h-[1px] w-full bg-[var(--border-default)]"></div>
     </div>
   );
 }

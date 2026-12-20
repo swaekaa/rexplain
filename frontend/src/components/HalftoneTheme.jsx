@@ -17,11 +17,12 @@ export const HalftoneBackdrop = forwardRef(function HalftoneBackdrop(
   const animRef = useRef(null);
   const [incomingTheme, setIncomingTheme] = useState(null);
 
-  // Preload both theme backgrounds so circular transitions have zero flash/delay
+  // Preload & decode both theme backgrounds so transitions never stall on paint
   useEffect(() => {
     Object.values(THEME_CONFIGS).forEach((t) => {
       const img = new Image();
       img.src = t.src;
+      img.decode?.().catch(() => {});
     });
   }, []);
 
@@ -48,36 +49,38 @@ export const HalftoneBackdrop = forwardRef(function HalftoneBackdrop(
       setIncomingTheme(nextTheme);
 
       requestAnimationFrame(() => {
-        el.style.display = "block";
-        el.style.backgroundColor = nextTheme.rippleBg;
+        requestAnimationFrame(() => {
+          el.style.display = "block";
+          el.style.backgroundColor = nextTheme.rippleBg;
 
-        const anim = el.animate(
-          [
-            { clipPath: `circle(0px at ${x}px ${y}px)` },
-            { clipPath: `circle(${maxR}px at ${x}px ${y}px)` },
-          ],
-          {
-            duration: 500,
-            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-            fill: "forwards",
-          }
-        );
+          const anim = el.animate(
+            [
+              { clipPath: `circle(0px at ${x}px ${y}px)` },
+              { clipPath: `circle(${maxR}px at ${x}px ${y}px)` },
+            ],
+            {
+              duration: 680,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "forwards",
+            }
+          );
 
-        animRef.current = anim;
+          animRef.current = anim;
 
-        anim.onfinish = () => {
-          onCommit?.();
-          requestAnimationFrame(() => {
+          anim.onfinish = () => {
+            onCommit?.();
             requestAnimationFrame(() => {
-              el.style.display = "none";
-              setIncomingTheme(null);
-              try {
-                anim.cancel();
-              } catch (_) {}
-              animRef.current = null;
+              requestAnimationFrame(() => {
+                el.style.display = "none";
+                setIncomingTheme(null);
+                try {
+                  anim.cancel();
+                } catch (_) {}
+                animRef.current = null;
+              });
             });
-          });
-        };
+          };
+        });
       });
     },
   }));
@@ -91,7 +94,9 @@ export const HalftoneBackdrop = forwardRef(function HalftoneBackdrop(
           ? "blur(18px) brightness(0.45) saturate(0.9)"
           : "blur(18px) opacity(0.32) saturate(0.95)"
         : "none",
-      transform: subtle ? "scale(1.06)" : "none",
+      transform: subtle ? "scale(1.06) translateZ(0)" : "translateZ(0)",
+      transition: "filter 500ms cubic-bezier(0.22, 1, 0.36, 1), transform 500ms cubic-bezier(0.22, 1, 0.36, 1)",
+      willChange: "transform, filter",
     };
   };
 

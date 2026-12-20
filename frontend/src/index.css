@@ -64,6 +64,21 @@
   --modal-backdrop:       rgba(15, 23, 42, 0.40);
   --modal-bg:             rgba(255, 255, 255, 0.96);
   --modal-code-bg:        rgba(248, 250, 252, 0.95);
+  --modal-shadow:         0 24px 64px rgba(15, 23, 42, 0.16);
+  --chat-ai-bg:           rgba(247, 249, 251, 0.92);
+  --chat-ai-border:       rgba(15, 23, 42, 0.08);
+
+  /* Snow Dashboard Surfaces (Light) */
+  --snow-shell:           rgba(255, 255, 255, 0.42);
+  --snow-rail:            rgba(255, 255, 255, 0.28);
+  --snow-card:            rgba(255, 255, 255, 0.56);
+  --snow-card-hover:      rgba(255, 255, 255, 0.74);
+  --snow-card-tint-1:     rgba(255, 240, 228, 0.62);
+  --snow-card-tint-2:     rgba(232, 240, 252, 0.58);
+  --snow-border:          rgba(28, 28, 28, 0.07);
+  --snow-border-strong:   rgba(28, 28, 28, 0.14);
+  --snow-row-active:      rgba(28, 28, 28, 0.05);
+  --snow-row-hover:       rgba(28, 28, 28, 0.035);
 
   /* Charts */
   --chart-tooltip-bg:     #ffffff;
@@ -143,8 +158,23 @@
   --search-shadow:        0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --sidebar-bg:           linear-gradient(180deg, rgba(18, 18, 26, 0.72) 0%, rgba(10, 10, 16, 0.56) 100%);
   --modal-backdrop:       rgba(4, 4, 8, 0.76);
-  --modal-bg:             rgba(14, 14, 22, 0.95);
-  --modal-code-bg:        rgba(8, 8, 14, 0.72);
+  --modal-bg:             rgba(18, 18, 24, 0.96);
+  --modal-code-bg:        rgba(10, 10, 14, 0.78);
+  --modal-shadow:         0 24px 64px rgba(0, 0, 0, 0.55);
+  --chat-ai-bg:           rgba(255, 255, 255, 0.05);
+  --chat-ai-border:       rgba(255, 255, 255, 0.09);
+
+  /* Snow Dashboard Surfaces (Dark) */
+  --snow-shell:           rgba(16, 16, 22, 0.36);
+  --snow-rail:            rgba(12, 12, 18, 0.18);
+  --snow-card:            rgba(255, 255, 255, 0.045);
+  --snow-card-hover:      rgba(255, 255, 255, 0.07);
+  --snow-card-tint-1:     rgba(251, 146, 60, 0.11);
+  --snow-card-tint-2:     rgba(229, 236, 246, 0.09);
+  --snow-border:          rgba(255, 255, 255, 0.08);
+  --snow-border-strong:   rgba(255, 255, 255, 0.16);
+  --snow-row-active:      rgba(255, 255, 255, 0.07);
+  --snow-row-hover:       rgba(255, 255, 255, 0.045);
 
   --chart-tooltip-bg:     #12121a;
   --chart-tooltip-border: rgba(255, 255, 255, 0.10);
@@ -254,6 +284,27 @@ body {
   background: var(--surface-card-hover);
   border-color: var(--border-strong);
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* ── Snow UI Kit Bento & Panel Surfaces ────────────────────────────────────── */
+.snow-card {
+  background: var(--snow-card);
+  border: 1px solid var(--snow-border);
+  border-radius: 16px;
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.snow-card-interactive:hover {
+  background: var(--snow-card-hover);
+  border-color: var(--snow-border-strong);
+}
+
+.snow-rail {
+  background: var(--snow-rail);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
 }
 
 /* ── Frosted Liquid Glass Capsules (Landing Page & Pills) ───────────────────── */
@@ -509,4 +560,25 @@ textarea {
   border: 1px solid var(--prose-border);
   padding: 6px 12px;
   color: var(--text-secondary);
+}
+
+/* ── Smooth Circular View Transition Ripple ────────────────────────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: none !important;
 }
