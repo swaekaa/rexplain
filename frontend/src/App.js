@@ -4,8 +4,9 @@ import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import { LineChart, Line, BarChart, Bar, YAxis, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import InteractiveDiagram from "./InteractiveDiagram";
-import { COBALT_BUST_THEME } from "./halftoneSamples";
+import { getThemeConfig } from "./halftoneSamples";
 import { HalftoneBackdrop } from "./components/HalftoneTheme";
+import ThemeToggle from "./components/ThemeToggle";
 import { CodeTypeAnimation } from "./components/ui/code-type-animation";
 import { AnimatedListItem } from "./components/magicui/AnimatedList";
 import AnimatedCircularProgressBar from "./components/magicui/AnimatedCircularProgressBar";
@@ -54,10 +55,10 @@ function methodBg(method) {
     PUT: "text-orange-400 bg-orange-400/10 border-orange-400/20",
     PATCH: "text-purple-400 bg-purple-400/10 border-purple-400/20",
     DELETE: "text-red-400 bg-red-400/10 border-red-400/20",
-    HEAD: "text-secondary bg-white/5 border-white/10",
-    OPTIONS: "text-secondary bg-white/5 border-white/10",
+    HEAD: "text-secondary bg-[var(--bg-subtle)] border-[var(--border-default)]",
+    OPTIONS: "text-secondary bg-[var(--bg-subtle)] border-[var(--border-default)]",
   };
-  return styles[method] || "text-secondary bg-white/5 border-white/10";
+  return styles[method] || "text-secondary bg-[var(--bg-subtle)] border-[var(--border-default)]";
 }
 
 // ─── File Preview Modal ─────────────────────────────────────────────────────
@@ -122,24 +123,24 @@ function FilePreviewModal({ repoUrl, filePath, onClose }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] bg-[#040a24]/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+      className="fixed inset-0 z-[200] bg-black/55 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col border border-white/[0.10] shadow-[0_24px_64px_rgba(2,6,23,0.75)]"
-        style={{ background: "rgba(8, 17, 52, 0.94)" }}
+        className="w-full max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col border border-[var(--border-default)]"
+        style={{ background: "var(--modal-bg)", boxShadow: "var(--modal-shadow)" }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center gap-3 px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02]">
+        <div className="flex justify-between items-center gap-3 px-5 py-3.5 border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="material-symbols-outlined text-[#fde047] !text-lg flex-shrink-0">description</span>
+            <span className="material-symbols-outlined text-[var(--accent)] !text-lg flex-shrink-0">description</span>
             <span className="text-primary font-mono font-medium text-xs sm:text-sm truncate">{cleanFile}</span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             {content && (
               <button
                 onClick={handleCopy}
-                className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-primary transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-alt)] border border-[var(--border-default)] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-primary transition-colors cursor-pointer"
               >
                 {copied ? "Copied" : "Copy"}
               </button>
@@ -149,7 +150,7 @@ function FilePreviewModal({ repoUrl, filePath, onClose }) {
                 href={githubFileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-[#fde047] transition-colors inline-flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-alt)] border border-[var(--border-default)] text-[10px] font-bold uppercase tracking-wider text-secondary hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1"
               >
                 <span>GitHub</span>
                 <span className="material-symbols-outlined !text-xs">open_in_new</span>
@@ -158,28 +159,28 @@ function FilePreviewModal({ repoUrl, filePath, onClose }) {
             <button
               onClick={onClose}
               aria-label="Close file preview"
-              className="w-7 h-7 rounded-lg bg-transparent hover:bg-white/[0.06] border-none text-secondary hover:text-primary transition-colors cursor-pointer flex items-center justify-center"
+              className="w-7 h-7 rounded-lg bg-transparent hover:bg-[var(--bg-subtle)] border-none text-secondary hover:text-primary transition-colors cursor-pointer flex items-center justify-center"
             >
               <span className="material-symbols-outlined !text-lg">close</span>
             </button>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-5 bg-[#050d2b]/55">
+        <div className="flex-1 overflow-y-auto p-5" style={{ background: "var(--modal-code-bg)" }}>
           {loading ? (
-            <div className="text-secondary/80 font-body text-sm flex items-center gap-2 py-8 justify-center">
-              <span className="w-2 h-2 rounded-full bg-[#fde047] animate-pulse" />
+            <div className="text-secondary font-body text-sm flex items-center gap-2 py-8 justify-center">
+              <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
               Loading {cleanFile}...
             </div>
           ) : error ? (
-            <div className="text-red-300 font-body text-sm bg-red-500/10 border border-red-400/20 rounded-xl p-4">
+            <div className="text-red-500 font-body text-sm bg-red-500/10 border border-red-500/20 rounded-xl p-4">
               {error}
             </div>
           ) : content === "" ? (
-            <div className="text-secondary/60 font-body text-sm italic py-6 text-center">
+            <div className="text-tertiary font-body text-sm italic py-6 text-center">
               This file is empty.
             </div>
           ) : (
-            <pre className="m-0 font-mono text-xs text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
+            <pre className="m-0 font-mono text-xs text-primary whitespace-pre-wrap break-words leading-relaxed">
               {content}
             </pre>
           )}
@@ -191,7 +192,7 @@ function FilePreviewModal({ repoUrl, filePath, onClose }) {
 }
 
 // ─── Commit Graph ────────────────────────────────────────────────────────────
-function CommitGraph({ commits }) {
+function CommitGraph({ commits, theme = "light" }) {
   if (!commits || commits.length === 0) return null;
 
   // Use only the latest 30 commits (most recent activity)
@@ -215,10 +216,13 @@ function CommitGraph({ commits }) {
 
   if (data.length === 0) return null;
 
-  const tooltipBg = '#081238';
-  const tooltipBorder = 'rgba(255,255,255,0.10)';
-  const tooltipText = '#f8fafc';
-  const axisColor = '#64748b';
+  const isDark = theme === "dark";
+  const accent = isDark ? "#fb923c" : "#ea580c";
+  const accentHover = isDark ? "#fdba74" : "#f97316";
+  const tooltipBg = isDark ? "#101018" : "#ffffff";
+  const tooltipBorder = isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)";
+  const tooltipText = isDark ? "#f8fafc" : "#0f172a";
+  const axisColor = isDark ? "#94a3b8" : "#64748b";
 
   return (
     <div className="h-[220px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
@@ -227,17 +231,17 @@ function CommitGraph({ commits }) {
           <XAxis dataKey="date" stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} interval="preserveStartEnd" />
           <YAxis stroke={axisColor} fontSize={9} tickLine={false} axisLine={false} allowDecimals={false} />
           <Tooltip
-            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: '0 4px 20px rgba(0,0,0,0.35)' }}
-            itemStyle={{ color: "#fde047" }}
+            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 10, color: tooltipText, fontSize: 12, boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.45)' : '0 4px 20px rgba(15,23,42,0.10)' }}
+            itemStyle={{ color: accent }}
             formatter={(val) => [val, 'Commits']}
           />
           <Line
             type="monotone"
             dataKey="count"
-            stroke="#fde047"
+            stroke={accent}
             strokeWidth={2.5}
-            dot={{ r: 3.5, fill: "#fde047", strokeWidth: 0 }}
-            activeDot={{ r: 5.5, fill: "#fef08a" }}
+            dot={{ r: 3.5, fill: accent, strokeWidth: 0 }}
+            activeDot={{ r: 5.5, fill: accentHover }}
             isAnimationActive={false}
           />
         </LineChart>
@@ -247,16 +251,18 @@ function CommitGraph({ commits }) {
 }
 
 // ─── File Types Graph ────────────────────────────────────────────────────────
-function FileTypesGraph({ langs }) {
+function FileTypesGraph({ langs, theme = "light" }) {
   if (!langs || langs.length === 0) return null;
 
   const data = langs.map(([ext, count]) => ({ ext, count }));
 
-  const tooltipBg = '#081238';
-  const tooltipBorder = 'rgba(255,255,255,0.10)';
-  const tooltipText = '#f8fafc';
-  const axisColor = '#64748b';
-  const cursorFill = 'rgba(253,224,71,0.06)';
+  const isDark = theme === "dark";
+  const accent = isDark ? "#fb923c" : "#ea580c";
+  const tooltipBg = isDark ? "#101018" : "#ffffff";
+  const tooltipBorder = isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)";
+  const tooltipText = isDark ? "#f8fafc" : "#0f172a";
+  const axisColor = isDark ? "#94a3b8" : "#64748b";
+  const cursorFill = isDark ? "rgba(251,146,60,0.08)" : "rgba(234,88,12,0.06)";
 
   return (
     <div className="h-[200px] w-full mt-2" style={{ transform: "translateZ(0)" }}>
@@ -265,11 +271,11 @@ function FileTypesGraph({ langs }) {
           <XAxis dataKey="ext" stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <YAxis stroke={axisColor} fontSize={10} tickLine={false} axisLine={false} />
           <Tooltip
-            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, color: tooltipText, fontSize: 12 }}
-            itemStyle={{ color: "#fde047" }}
+            contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 8, color: tooltipText, fontSize: 12, boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.45)' : '0 4px 20px rgba(15,23,42,0.10)' }}
+            itemStyle={{ color: accent }}
             cursor={{ fill: cursorFill }}
           />
-          <Bar dataKey="count" fill="#fde047" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="count" fill={accent} radius={[6, 6, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -277,39 +283,40 @@ function FileTypesGraph({ langs }) {
 }
 
 // ─── Landing Page ──────────────────────────────────────────────────────────
-function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps }) {
-  const activeTheme = COBALT_BUST_THEME;
+function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspaceProps, theme, toggleTheme, backdropRef }) {
+  const activeTheme = getThemeConfig(theme);
   const handleKey = (e) => { if (e.key === "Enter") onAnalyze(); };
 
-  const glassSectionClass = "liquid-capsule text-white";
-  const subInkClass = "text-zinc-200/85";
+  const glassSectionClass = "liquid-capsule text-primary";
+  const subInkClass = "text-secondary";
 
   return (
-    <div className="min-h-[100dvh] font-body antialiased selection:bg-white selection:text-zinc-950 relative overflow-x-hidden z-10">
-      {/* Floating Sign-in Capsule (No Top Banner) */}
+    <div className="min-h-[100dvh] font-body antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-fg)] relative overflow-x-hidden z-10">
+      {/* Floating Theme Toggle + Sign-in Capsule (No Top Banner) */}
       <div className="fixed top-5 right-5 md:right-8 z-40 flex items-center gap-2.5">
+        <ThemeToggle theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
         <UserMenu />
       </div>
 
-      {/* Hero Section (Left-aligned around Cobalt Bust) */}
+      {/* Hero Section (Left-aligned around Dither Mountain Backdrop) */}
       <section className="relative min-h-[100dvh] flex px-5 md:px-12 lg:px-16 z-10 items-center justify-start py-16 md:py-20">
         <div className="w-full max-w-7xl mx-auto relative flex">
           <div className="flex flex-col w-full max-w-[640px] text-left items-start">
             <CodeTypeAnimation
               as="h1"
               text="RExplain"
-              className="mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold text-white drop-shadow-[0_10px_32px_rgba(0,0,0,0.55)]"
+              className="mb-4 leading-[0.92] tracking-tighter cursor-default font-semibold text-primary"
               style={{
                 fontSize: "clamp(3.75rem, 9.5vw, 7.25rem)",
               }}
             />
 
             <p
-              className="font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up text-zinc-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
+              className="font-headline font-bold max-w-xl mb-8 leading-[1.14] tracking-tight animate-reveal-up text-primary"
               style={{ fontSize: "clamp(1.35rem, 2.8vw, 2.25rem)", animationDelay: "0.14s" }}
             >
               Unfold any GitHub repository with{" "}
-              <span className="font-serif-editorial italic font-normal text-[1.15em] underline underline-offset-8 text-white decoration-white/35">
+              <span className="font-serif-editorial italic font-normal text-[1.15em] underline underline-offset-8 text-primary decoration-[var(--accent-border)]">
                 clarity
               </span>{" "}
               and{" "}
@@ -325,11 +332,11 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
             <div className="w-full max-w-xl relative">
               <div className="relative flex flex-col sm:flex-row items-center rounded-3xl sm:rounded-full p-2 sm:pl-6 gap-2 sm:gap-0 liquid-capsule">
                 <div className="flex w-full items-center pl-2 sm:pl-0">
-                  <span className="font-mono text-xs md:text-sm whitespace-nowrap hidden sm:inline text-zinc-200/75">
+                  <span className="font-mono text-xs md:text-sm whitespace-nowrap hidden sm:inline text-secondary">
                     github.com/
                   </span>
                   <input
-                    className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3 pl-1 text-white placeholder:text-zinc-200/60"
+                    className="w-full bg-transparent border-none focus:outline-none focus:ring-0 font-mono text-sm md:text-base py-3 pl-1 text-primary placeholder:text-tertiary"
                     placeholder="username/repository"
                     type="text"
                     value={repoUrl.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')}
@@ -357,14 +364,14 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
               </div>
 
               {error && (
-                <div className="mt-4 p-3.5 rounded-full text-red-100 text-sm font-body liquid-capsule border-red-400/40 text-center">
+                <div className="mt-4 p-3.5 rounded-full text-red-500 text-sm font-body liquid-capsule border-red-500/35 text-center">
                   ⚠️ {error}
                 </div>
               )}
 
               {workspaceProps?.repositories?.length > 0 && (
                 <div className="mt-6 flex flex-col w-full justify-start">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 text-zinc-200">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] mb-2.5 text-secondary">
                     Recent Repositories
                   </span>
                   <div className="flex flex-wrap gap-2 justify-start">
@@ -378,7 +385,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                             setRepoUrl(repo.repo_url);
                             onAnalyze(repo.repo_url);
                           }}
-                          className="px-3.5 py-1.5 rounded-full transition-all text-xs font-medium flex items-center gap-1.5 liquid-capsule text-zinc-100"
+                          className="px-3.5 py-1.5 rounded-full transition-all text-xs font-medium flex items-center gap-1.5 liquid-capsule text-primary"
                         >
                           <span className="material-symbols-outlined text-[14px] opacity-75">history</span>
                           {name}
@@ -396,9 +403,9 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
       {/* Floating Capsule Capabilities Section */}
       <section id="capabilities" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-12 relative z-10">
         <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 pb-6 border-b border-white/10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 pb-6 border-b border-[var(--border-default)]">
             <div>
-              <span className="inline-block px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.25em] mb-3 bg-white/10 text-zinc-200">
+              <span className="inline-block px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.25em] mb-3 bg-[var(--bg-subtle)] text-secondary border border-[var(--border-default)]">
                 01 / Capabilities
               </span>
               <h2 className="font-headline text-3xl md:text-4xl font-bold tracking-tight">
@@ -481,7 +488,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
       <section id="workflows" className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-16 relative z-10">
         <div className={`rounded-[2.75rem] md:rounded-[3.5rem] p-6 md:p-10 ${glassSectionClass}`}>
           <div className="text-center mb-10">
-            <span className="inline-block px-3.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.26em] mb-3 bg-white/10 text-zinc-200">
+            <span className="inline-block px-3.5 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.26em] mb-3 bg-[var(--bg-subtle)] text-secondary border border-[var(--border-default)]">
               02 / Workflows
             </span>
             <h2 className="font-headline text-3xl md:text-5xl font-extrabold tracking-tight mb-3">
@@ -530,7 +537,7 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
                 className={`p-6 rounded-[2rem] flex flex-col group ${glassSectionClass}`}
               >
                 <div className="flex items-center gap-3.5 mb-3.5">
-                  <div className="w-9 h-9 rounded-full border border-white/20 bg-white/10 flex items-center justify-center flex-shrink-0 group-hover:bg-white group-hover:text-zinc-950 transition-colors">
+                  <div className="w-9 h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-center flex-shrink-0 group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-fg)] group-hover:border-transparent transition-colors">
                     <span className="material-symbols-outlined !text-[18px]">{item.icon}</span>
                   </div>
                   <h3 className="font-headline text-base font-bold leading-snug">
@@ -571,8 +578,10 @@ function LandingPage({ repoUrl, setRepoUrl, onAnalyze, loading, error, workspace
 }
 
 // ─── Loading State ──────────────────────────────────────────────────────────
-function LoadingState({ repoUrl }) {
+function LoadingState({ repoUrl, theme = "light", toggleTheme, backdropRef }) {
   const [waking, setWaking] = useState(false);
+  const accentColor = theme === "dark" ? "#fb923c" : "#ea580c";
+  const trackColor = theme === "dark" ? "rgba(251,146,60,0.16)" : "rgba(234,88,12,0.16)";
 
   useEffect(() => {
     const handleWaking = () => setWaking(true);
@@ -587,10 +596,11 @@ function LoadingState({ repoUrl }) {
       <div className="fixed top-4 left-5 z-50">
         <div className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2">
           <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
-          <span className="font-headline font-bold text-xs tracking-tight text-white">RExplain</span>
+          <span className="font-headline font-bold text-xs tracking-tight text-primary">RExplain</span>
         </div>
       </div>
       <div className="fixed top-4 right-5 z-50 flex items-center gap-2.5">
+        <ThemeToggle theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
         <UserMenu />
       </div>
 
@@ -604,8 +614,8 @@ function LoadingState({ repoUrl }) {
                   value={waking ? 45 : 72}
                   size={72}
                   stroke={5}
-                  color="#fde047"
-                  trackColor="rgba(253,224,71,0.14)"
+                  color={accentColor}
+                  trackColor={trackColor}
                   label={waking ? "…" : undefined}
                   animate
                   duration={2000}
@@ -614,8 +624,8 @@ function LoadingState({ repoUrl }) {
 
               <div className="space-y-4 md:space-y-6">
                 <div className="inline-flex items-center gap-2 md:gap-3 justify-center">
-                  <div className="w-6 md:w-8 h-[1px] animate-pulse" style={{ background: '#fde047' }}></div>
-                  <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold animate-pulse" style={{ color: '#fde047' }}>System Insight</span>
+                  <div className="w-6 md:w-8 h-[1px] animate-pulse" style={{ background: accentColor }}></div>
+                  <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold animate-pulse" style={{ color: accentColor }}>System Insight</span>
                 </div>
                 <h1 className="text-4xl md:text-5xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary animate-breathing">
                   {waking ? "Waking Backend" : "Analyzing"}<br />Repository
@@ -628,21 +638,21 @@ function LoadingState({ repoUrl }) {
           </div>
 
           <div className="w-64 h-[1px] bg-primary/10 overflow-hidden relative mb-16">
-            <div className="absolute inset-0 w-1/3 h-full bg-[#fde047] animate-shimmer"></div>
+            <div className="absolute inset-0 w-1/3 h-full bg-[var(--accent)] animate-shimmer"></div>
           </div>
 
           <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Repository</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors">folder</span>
+                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[var(--accent)] transition-colors">folder</span>
               </div>
               <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">{repoName}</span>
             </div>
             <div className="liquid-glass p-6 h-32 flex flex-col justify-between rounded-2xl group">
               <div className="flex justify-between items-start">
                 <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">Source</span>
-                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors">cloud</span>
+                <span className="material-symbols-outlined text-secondary/40 group-hover:text-[var(--accent)] transition-colors">cloud</span>
               </div>
               <span className="text-2xl font-headline font-bold tracking-tight text-primary truncate">GitHub URL</span>
             </div>
@@ -680,9 +690,9 @@ function SourcePill({ path }) {
   return (
     <span
       title={path}
-      className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-white/[0.08] bg-white/[0.04] hover:bg-[#fde047]/10 hover:border-[#fde047]/40 hover:text-[#fde047] transition-all cursor-pointer group"
+      className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] hover:text-[var(--accent)] transition-all cursor-pointer group"
     >
-      <span className="material-symbols-outlined !text-[10px] text-primary group-hover:text-[#fde047] transition-colors">description</span>
+      <span className="material-symbols-outlined !text-[10px] text-primary group-hover:text-[var(--accent)] transition-colors">description</span>
       {name}
     </span>
   );
@@ -720,9 +730,9 @@ function AssistantBubble({ msg, isLatest }) {
     return (
       <div className="flex items-center gap-1.5 py-0.5 px-1">
         {[0, 1, 2].map(i => (
-          <div key={i} className="w-1.5 h-1.5 rounded-full bg-[#fde047]/80 animate-breathing" style={{ animationDelay: `${i * 0.18}s` }} />
+          <div key={i} className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-breathing" style={{ animationDelay: `${i * 0.18}s` }} />
         ))}
-        <span className="text-[10px] text-[#fde047]/80 tracking-widest font-bold uppercase ml-1">Generating…</span>
+        <span className="text-[10px] text-[var(--accent)] tracking-widest font-bold uppercase ml-1">Generating…</span>
       </div>
     );
   }
@@ -969,21 +979,21 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: "transparent", position: "relative" }}>
-      <div className="px-4 md:px-8 pt-16 md:pt-20 pb-3 md:pb-4 flex items-center justify-between border-b border-white/[0.05] flex-shrink-0 relative z-20 bg-transparent">
+      <div className="px-4 md:px-8 pt-16 md:pt-20 pb-3 md:pb-4 flex items-center justify-between border-b border-[var(--border-default)] flex-shrink-0 relative z-20 bg-transparent">
         <div className="flex items-center gap-2 md:gap-3">
-          <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-[#fde047]/15 flex items-center justify-center">
-            <span className="material-symbols-outlined text-[#fde047] !text-base md:!text-lg">auto_awesome</span>
+          <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-[var(--accent-soft)] flex items-center justify-center">
+            <span className="material-symbols-outlined text-[var(--accent)] !text-base md:!text-lg">auto_awesome</span>
           </div>
           <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Assistant Core</span>
         </div>
-        <button onClick={handleResetChat} title="New Thread" className="text-secondary/60 hover:text-[#fde047] transition-colors flex items-center justify-center p-1.5 md:p-2 rounded-lg hover:bg-primary/10 active:scale-95">
+        <button onClick={handleResetChat} title="New Thread" className="text-secondary hover:text-[var(--accent)] transition-colors flex items-center justify-center p-1.5 md:p-2 rounded-lg hover:bg-primary/10 active:scale-95">
           <span className="material-symbols-outlined">add</span>
         </button>
       </div>
 
       {(workspaceProps?.loadingMessages || workspaceProps?.isRepoSwitching) && (
         <div className="w-full h-[2px] bg-transparent relative overflow-hidden flex-shrink-0 z-30 -mb-[2px]">
-          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[#fde047] animate-shimmer" />
+          <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[var(--accent)] animate-shimmer" />
         </div>
       )}
 
@@ -1000,17 +1010,20 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
         {messages.map((msg, i) => (
           <div key={msg._id ?? i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             {msg.role === "user" && (
-              <div className="p-4 rounded-xl max-w-[85%] bg-primary/5 backdrop-blur-md border border-outline text-primary font-body text-sm leading-relaxed">
+              <div className="p-4 rounded-xl max-w-[85%] bg-primary/5 backdrop-blur-md border border-[var(--border-default)] text-primary font-body text-sm leading-relaxed">
                 {msg.text}
               </div>
             )}
             {msg.role === "assistant" && (
-              <div className="p-4 rounded-xl max-w-[85%] bg-blue-950/35 border border-[#60a5fa]/30 backdrop-blur-md text-primary font-body text-sm leading-relaxed shadow-sm">
+              <div
+                className="p-4 rounded-xl max-w-[85%] border backdrop-blur-md text-primary font-body text-sm leading-relaxed shadow-sm"
+                style={{ background: "var(--chat-ai-bg)", borderColor: "var(--chat-ai-border)" }}
+              >
                 <AssistantBubble msg={msg} isLatest={i === latestAssistantIdx} />
               </div>
             )}
             {msg.role === "error" && (
-              <div className="p-4 rounded-xl max-w-[85%] bg-red-500/10 border border-red-500/20 text-red-400 font-body text-sm leading-relaxed">
+              <div className="p-4 rounded-xl max-w-[85%] bg-red-500/10 border border-red-500/20 text-red-500 font-body text-sm leading-relaxed">
                 ⚠️ {msg.text}
               </div>
             )}
@@ -1024,11 +1037,11 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
       <ProgressiveBlur direction="top" size={120} className="top-[110px]" zIndex={10} />
       <ProgressiveBlur direction="bottom" size={160} className="bottom-[80px] md:bottom-[90px]" zIndex={10} />
 
-      <div className="p-4 md:p-6 bg-transparent border-t border-white/[0.05] flex-shrink-0 pb-[env(safe-area-inset-bottom,16px)] relative z-20 backdrop-blur-md">
+      <div className="p-4 md:p-6 bg-transparent border-t border-[var(--border-default)] flex-shrink-0 pb-[env(safe-area-inset-bottom,16px)] relative z-20 backdrop-blur-md">
         <div className="relative group">
           <textarea
             rows={1}
-            className="w-full bg-[color:var(--surface-input)] border border-white/[0.07] rounded-xl py-3 md:py-4 pl-4 md:pl-5 pr-12 md:pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-white/15 focus:border-white/20 transition-all placeholder:text-primary/60 text-primary font-body resize-none overflow-hidden min-h-[48px] max-h-[120px]"
+            className="w-full bg-[color:var(--surface-input)] border border-[var(--border-default)] rounded-xl py-3 md:py-4 pl-4 md:pl-5 pr-12 md:pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--accent-border)] focus:border-[var(--accent-border)] transition-all placeholder:text-tertiary text-primary font-body resize-none overflow-hidden min-h-[48px] max-h-[120px]"
             placeholder="Ask about architecture..."
             value={input}
             onChange={e => {
@@ -1040,7 +1053,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
             disabled={asking}
           />
           <button
-            className="absolute right-2 md:right-3 bottom-2 md:top-1/2 md:-translate-y-1/2 w-8 h-8 bg-[#fde047] text-[#091540] rounded-lg flex items-center justify-center hover:bg-[#fef08a] transition-colors disabled:opacity-45 active:scale-95"
+            className="absolute right-2 md:right-3 bottom-2 md:top-1/2 md:-translate-y-1/2 w-8 h-8 bg-[var(--accent)] text-[var(--accent-fg)] rounded-lg flex items-center justify-center hover:opacity-90 transition-all disabled:opacity-45 active:scale-95"
             onClick={ask}
             disabled={asking || !input.trim()}
           >
@@ -1054,7 +1067,7 @@ function ChatSidebar({ repoUrl, ragReady, workspaceProps }) {
 
 // ─── Analysis View — Split Screen ───────────────────────────────────────────
 
-function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl }) {
+function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRepoUrl, theme = "light", toggleTheme, backdropRef }) {
   const { isAuthenticated } = useAuth();
   const {
     repositories, threads, currentThreadId, loadingThreads,
@@ -1128,7 +1141,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
           title="Back to RExplain home"
         >
           <img src="/logo.png" alt="RExplain" className="h-5 w-5 rounded-full object-contain" />
-          <span className="font-headline font-bold text-xs tracking-tight text-white">
+          <span className="font-headline font-bold text-xs tracking-tight text-primary">
             RExplain
           </span>
         </button>
@@ -1140,11 +1153,12 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
           className="liquid-capsule rounded-full px-3.5 py-2 flex items-center gap-2 hover:scale-[1.02] transition-all cursor-pointer"
           title="Start a new analysis"
         >
-          <span className="material-symbols-outlined text-[#fde047] !text-sm">add_circle</span>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-200">
+          <span className="material-symbols-outlined text-[var(--accent)] !text-sm">add_circle</span>
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
             New Analysis
           </span>
         </button>
+        <ThemeToggle theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
         <UserMenu />
       </div>
 
@@ -1192,15 +1206,15 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
           style={isMobile
             ? { width: '100%', flex: '1 1 0', overflowY: 'auto' }
             : { flex: `0 0 ${splitPct}%`, width: `${splitPct}%`, overflowY: 'auto' }}
-          className="scroll-hide md:border-r border-white/[0.05]"
+          className="scroll-hide md:border-r border-[var(--border-default)]"
         >
           <div className="w-full px-4 md:px-6 pt-20 md:pt-20 pb-28 md:pb-24 max-w-[100vw] overflow-x-hidden">
 
             {/* Hero Analysis Header */}
             <section className="mb-10 md:mb-16 space-y-3 md:space-y-4 animate-reveal-up">
               <div className="inline-flex items-center gap-2 md:gap-3 mb-1">
-                <div className="w-6 md:w-8 h-[1px]" style={{ background: '#fde047' }}></div>
-                <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold" style={{ color: '#fde047' }}>Structural Mapping</span>
+                <div className="w-6 md:w-8 h-[1px]" style={{ background: 'var(--accent)' }}></div>
+                <span className="text-[8px] md:text-[9px] uppercase tracking-[0.4em] font-bold" style={{ color: 'var(--accent)' }}>Structural Mapping</span>
               </div>
               <h1 className="text-5xl md:text-7xl font-headline font-extrabold tracking-tight leading-[1.1] text-primary break-all">
                 {repoName}
@@ -1209,7 +1223,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                 Repository Analysis
               </h2>
               <p className="text-primary font-body text-sm md:text-base leading-relaxed font-light break-words mt-4">
-                Breakdown of <a href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`} target="_blank" rel="noopener noreferrer" className="font-bold border-b pb-[1px] hover:opacity-80 transition-opacity duration-300 break-all" style={{ color: '#fde047', borderColor: 'rgba(253,224,71,0.35)' }}>{repoName}</a>. Analyzed in <span className="font-medium text-primary drop-shadow-none">{result._elapsed || "~5"}s</span>.
+                Breakdown of <a href={repoUrl.startsWith('http') ? repoUrl : `https://github.com/${repoUrl}`} target="_blank" rel="noopener noreferrer" className="font-bold border-b pb-[1px] hover:opacity-80 transition-opacity duration-300 break-all" style={{ color: 'var(--accent)', borderColor: 'var(--accent-border)' }}>{repoName}</a>. Analyzed in <span className="font-medium text-primary drop-shadow-none">{result._elapsed || "~5"}s</span>.
               </p>
             </section>
 
@@ -1224,7 +1238,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {langs.map(([ext, count]) => (
-                    <span key={ext} className="px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.06] text-secondary text-[9px] font-bold tracking-[0.1em] uppercase">
+                    <span key={ext} className="px-4 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-default)] text-secondary text-[9px] font-bold tracking-[0.1em] uppercase">
                       {ext} ({count})
                     </span>
                   ))}
@@ -1237,7 +1251,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
               <section className="mb-12">
                 <SectionHeader label="File Distribution" />
                 <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
-                  <FileTypesGraph langs={langs} />
+                  <FileTypesGraph langs={langs} theme={theme} />
                 </div>
               </section>
             )}
@@ -1247,7 +1261,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
               <SectionHeader label="Commit Activity" />
               <div className="liquid-glass p-6 rounded-xl relative overflow-hidden">
                 {commits && commits.length > 0 ? (
-                  <CommitGraph commits={commits} />
+                  <CommitGraph commits={commits} theme={theme} />
                 ) : (
                   <div className="flex flex-col items-center gap-2 py-8 opacity-50">
                     <span className="material-symbols-outlined text-3xl text-secondary">commit</span>
@@ -1264,10 +1278,10 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                 {stackItems.map(({ label, value, icon }) => (
                   <div key={label} className="liquid-glass p-5 md:p-6 h-auto sm:h-40 flex sm:flex-col justify-between items-center sm:items-stretch group rounded-xl gap-2 sm:gap-0">
                     <div className="flex sm:justify-between items-center sm:items-start w-full sm:w-auto gap-3 sm:gap-0">
-                      <span className="material-symbols-outlined text-secondary/40 group-hover:text-[#fde047] transition-colors order-first sm:order-last">{icon}</span>
+                      <span className="material-symbols-outlined text-secondary/40 group-hover:text-[var(--accent)] transition-colors order-first sm:order-last">{icon}</span>
                       <span className="text-[9px] font-bold uppercase tracking-widest text-secondary/60">{label}</span>
                     </div>
-                    <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary group-hover:text-[#fde047] transition-all duration-300 w-full text-right sm:text-left truncate">{value || "Not detected"}</span>
+                    <span className="text-xl md:text-2xl font-headline font-bold tracking-tight text-primary group-hover:text-[var(--accent)] transition-all duration-300 w-full text-right sm:text-left truncate">{value || "Not detected"}</span>
                   </div>
                 ))}
               </div>
@@ -1285,7 +1299,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                   <button
                     onClick={() => setDiagramView("interactive")}
                     className={`px-3 py-1.5 rounded text-[9px] font-bold uppercase tracking-widest transition-all ${diagramView === "interactive"
-                        ? "bg-[#fde047] text-[#091540]"
+                        ? "bg-[var(--accent)] text-[var(--accent-fg)]"
                         : "text-secondary/40 hover:text-primary"
                       }`}
                   >
@@ -1309,6 +1323,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                     graphData={result.interactive_graph}
                     fallbackData={result}
                     onFileClick={(filePath) => setPreviewFile(filePath)}
+                    theme={theme}
                   />
                 </div>
               ) : (
@@ -1384,15 +1399,15 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                     return (
                       <div key={i} onClick={() => setPreviewFile(file)} className="group liquid-glass p-4 md:p-5 rounded-xl flex justify-between items-center hover:bg-primary/[0.05] transition-all cursor-pointer">
                         <div className="flex items-center gap-3 md:gap-4 overflow-hidden">
-                          <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-white/[0.04] group-hover:bg-[#fde047] transition-colors rounded-lg">
-                            <span className="material-symbols-outlined text-secondary/60 group-hover:text-[#091540] text-sm md:text-base">{icon}</span>
+                          <div className="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-[var(--bg-subtle)] group-hover:bg-[var(--accent)] transition-colors rounded-lg">
+                            <span className="material-symbols-outlined text-secondary group-hover:text-[var(--accent-fg)] text-sm md:text-base">{icon}</span>
                           </div>
                           <div className="flex flex-col overflow-hidden">
                             <span className="text-sm font-bold font-headline tracking-tight text-primary truncate">{name}</span>
                             <span className="text-[9px] md:text-[10px] text-secondary/60 font-medium uppercase tracking-wider truncate">{file}</span>
                           </div>
                         </div>
-                        <span className="material-symbols-outlined text-secondary/20 group-hover:text-[#fde047] transition-all flex-shrink-0 ml-2">arrow_forward</span>
+                        <span className="material-symbols-outlined text-secondary/30 group-hover:text-[var(--accent)] transition-all flex-shrink-0 ml-2">arrow_forward</span>
                       </div>
                     )
                   })}
@@ -1412,7 +1427,7 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
                   {result.entry_points.map(ep => (
                     <div key={ep} onClick={() => setPreviewFile(ep)}
                       className="liquid-glass px-3 md:px-4 py-2 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-primary/5 transition-colors">
-                      <span className="material-symbols-outlined text-[#fde047] !text-sm md:!text-base">play_circle</span>
+                      <span className="material-symbols-outlined text-[var(--accent)] !text-sm md:!text-base">play_circle</span>
                       <span className="text-xs md:text-sm font-medium text-primary font-body truncate">{ep}</span>
                     </div>
                   ))}
@@ -1445,9 +1460,9 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
         {!isMobile && (
           <div
             onMouseDown={onDividerDown}
-            className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-white/[0.04]"
+            className="w-1.5 flex-shrink-0 cursor-col-resize flex items-center justify-center z-10 transition-colors hover:bg-[var(--bg-subtle)]"
           >
-            <div className="w-0.5 h-10 rounded-full bg-white/[0.10] pointer-events-none" />
+            <div className="w-0.5 h-10 rounded-full bg-[var(--border-default)] pointer-events-none" />
           </div>
         )}
 
@@ -1465,10 +1480,10 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
           {/* FAB */}
           <button
             onClick={() => setChatOpen(true)}
-            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#fde047] shadow-[0_8px_32px_rgba(253,224,71,0.4)] flex items-center justify-center active:scale-95 transition-transform"
+            className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[var(--accent)] shadow-xl flex items-center justify-center active:scale-95 transition-transform"
             aria-label="Open AI Chat"
           >
-            <span className="material-symbols-outlined text-[#091540] !text-2xl">auto_awesome</span>
+            <span className="material-symbols-outlined text-[var(--accent-fg)] !text-2xl">auto_awesome</span>
           </button>
 
           {/* Slide-up drawer backdrop */}
@@ -1490,8 +1505,8 @@ function AnalysisView({ result, repoUrl, onReset, workspaceProps, analyze, setRe
             {/* Drawer handle + header */}
             <div className="flex items-center justify-between px-5 pt-4 pb-3 flex-shrink-0">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-[#fde047]/15 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[#fde047] !text-base">auto_awesome</span>
+                <div className="w-7 h-7 rounded-full bg-[var(--accent-soft)] flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[var(--accent)] !text-base">auto_awesome</span>
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-secondary/50">AI Assistant</span>
               </div>
@@ -1519,10 +1534,10 @@ function SectionHeader({ label }) {
   return (
     <div className="flex items-center gap-4 mb-8">
       <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="w-1 h-3 rounded-full" style={{ background: '#fde047', opacity: 0.85 }}></div>
+        <div className="w-1 h-3 rounded-full" style={{ background: 'var(--accent)', opacity: 0.85 }}></div>
         <h3 className="text-[9px] uppercase tracking-[0.3em] text-secondary/60 font-bold whitespace-nowrap">{label}</h3>
       </div>
-      <div className="h-[1px] w-full bg-white/[0.06]"></div>
+      <div className="h-[1px] w-full bg-[var(--border-default)]"></div>
     </div>
   );
 }
@@ -1531,6 +1546,29 @@ function SectionHeader({ label }) {
 export default function App() {
   const { token, isAuthenticated, authError, clearAuthError } = useAuth();
   const workspace = useWorkspace();
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("rexplain-theme") || "light";
+    } catch {
+      return "light";
+    }
+  });
+  const backdropRef = useRef(null);
+
+  const toggleTheme = useCallback((next) => {
+    setTheme((prev) => {
+      const resolved = typeof next === "string" ? next : prev === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("rexplain-theme", resolved);
+      } catch (_) {}
+      document.documentElement.dataset.theme = resolved;
+      return resolved;
+    });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     (async () => {
@@ -1651,22 +1689,25 @@ export default function App() {
 
   return (
     <>
-      <HalftoneBackdrop subtle={Boolean(loading || result)} />
+      <HalftoneBackdrop ref={backdropRef} theme={theme} subtle={Boolean(loading || result)} />
       {authError && (
-        <div className="fixed top-16 right-4 md:right-6 z-[150] max-w-sm rounded-2xl px-4 py-3 border border-red-400/35 bg-[#09143d]/95 backdrop-blur-xl shadow-2xl flex items-start gap-3">
-          <span className="material-symbols-outlined text-red-400 !text-base mt-0.5">error</span>
-          <p className="text-xs text-red-200 leading-relaxed flex-1 m-0">{authError}</p>
+        <div
+          className="fixed top-16 right-4 md:right-6 z-[150] max-w-sm rounded-2xl px-4 py-3 border border-red-500/35 backdrop-blur-xl shadow-2xl flex items-start gap-3"
+          style={{ background: "var(--modal-bg)" }}
+        >
+          <span className="material-symbols-outlined text-red-500 !text-base mt-0.5">error</span>
+          <p className="text-xs text-red-500 leading-relaxed flex-1 m-0">{authError}</p>
           <button
             onClick={clearAuthError}
             aria-label="Dismiss auth error"
-            className="text-zinc-400 hover:text-white bg-transparent border-none cursor-pointer p-0"
+            className="text-secondary hover:text-primary bg-transparent border-none cursor-pointer p-0"
           >
             <span className="material-symbols-outlined !text-sm">close</span>
           </button>
         </div>
       )}
       {loading ? (
-        <LoadingState repoUrl={repoUrl} />
+        <LoadingState repoUrl={repoUrl} theme={theme} toggleTheme={toggleTheme} backdropRef={backdropRef} />
       ) : result ? (
         <AnalysisView
           result={result}
@@ -1675,6 +1716,9 @@ export default function App() {
           workspaceProps={enhancedWorkspace}
           analyze={analyze}
           setRepoUrl={setRepoUrl}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          backdropRef={backdropRef}
         />
       ) : (
         <LandingPage
@@ -1684,6 +1728,9 @@ export default function App() {
           loading={loading}
           error={error}
           workspaceProps={enhancedWorkspace}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          backdropRef={backdropRef}
         />
       )}
     </>

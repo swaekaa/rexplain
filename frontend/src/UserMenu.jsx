@@ -36,12 +36,12 @@ export default function UserMenu() {
       <button
         onClick={login}
         disabled={signingIn}
-        className="liquid-capsule flex items-center gap-2 px-4 py-2 rounded-full font-headline font-semibold text-[11px] uppercase tracking-[0.16em] text-white hover:scale-[1.02] transition-all cursor-pointer disabled:opacity-75 disabled:cursor-wait"
+        className="liquid-capsule flex items-center gap-2 px-4 py-2 rounded-full font-headline font-semibold text-[11px] uppercase tracking-[0.16em] text-primary hover:scale-[1.02] transition-all cursor-pointer disabled:opacity-75 disabled:cursor-wait"
         id="sign-in-btn"
       >
         {signingIn ? (
           <>
-            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#fde047] border-t-transparent animate-spin" />
+            <span className="w-3.5 h-3.5 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
             Connecting...
           </>
         ) : (
@@ -71,10 +71,10 @@ export default function UserMenu() {
           <img
             src={user.picture}
             alt={user.name || "User"}
-            className="w-8 h-8 rounded-full border-2 border-[#fde047]/40 object-cover"
+            className="w-8 h-8 rounded-full border-2 border-[var(--accent-border)] object-cover"
           />
         ) : (
-          <div className="w-8 h-8 rounded-full bg-[#fde047]/20 flex items-center justify-center text-[#fde047] font-bold text-sm">
+          <div className="w-8 h-8 rounded-full bg-[var(--accent-soft)] flex items-center justify-center text-[var(--accent)] font-bold text-sm">
             {(user?.name || "U")[0].toUpperCase()}
           </div>
         )}
@@ -97,7 +97,7 @@ export default function UserMenu() {
               {user?.picture ? (
                 <img src={user.picture} alt={user.name} className="w-10 h-10 rounded-full object-cover" />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-[#fde047]/20 flex items-center justify-center text-[#fde047] font-bold">
+                <div className="w-10 h-10 rounded-full bg-[var(--accent-soft)] flex items-center justify-center text-[var(--accent)] font-bold">
                   {(user?.name || "U")[0].toUpperCase()}
                 </div>
               )}

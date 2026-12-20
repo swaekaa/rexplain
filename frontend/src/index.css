@@ -2,70 +2,171 @@
 
 /* ═══════════════════════════════════════════════════════════════════════════
    RExplain Design System — index.css
-   Editorial Obsidian surface system tailored for halftone backgrounds
+   Light & Dark Dither Surface System (White + Burnt Orange / Obsidian + Amber)
    ══════════════════════════════════════════════════════════════════════════ */
 
-:root {
-  /* Backgrounds — Cobalt Bust palette */
-  --bg-page:              #060f30;
-  --bg-surface:           rgba(8, 16, 48, 0.88);
-  --bg-surface-alt:       rgba(12, 24, 68, 0.92);
-  --bg-subtle:            rgba(255, 255, 255, 0.04);
-  --bg-overlay:           rgba(4, 10, 32, 0.78);
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Backgrounds */
+  --bg-page:              #ffffff;
+  --bg-surface:           rgba(255, 255, 255, 0.88);
+  --bg-surface-alt:       rgba(248, 250, 252, 0.96);
+  --bg-subtle:            rgba(15, 23, 42, 0.045);
+  --bg-overlay:           rgba(255, 255, 255, 0.82);
 
   /* Text */
-  --text-primary:         #f8fafc;
-  --text-secondary:       #cbd5e1;
-  --text-tertiary:        #94a3b8;
-  --text-inverse:         #091540;
+  --text-primary:         #0f172a;
+  --text-secondary:       #475569;
+  --text-tertiary:        #64748b;
+  --text-inverse:         #ffffff;
 
   /* Borders */
-  --border-default:       rgba(255, 255, 255, 0.06);
-  --border-subtle:        rgba(255, 255, 255, 0.03);
-  --border-strong:        rgba(255, 255, 255, 0.12);
+  --border-default:       rgba(15, 23, 42, 0.09);
+  --border-subtle:        rgba(15, 23, 42, 0.05);
+  --border-strong:        rgba(15, 23, 42, 0.16);
 
-  /* Brand Accents — Cobalt Blue & Warm Gold */
-  --accent-gold:          #fde047;
-  --accent-cobalt:        #60a5fa;
-  --accent-purple:        #fde047;
-  --accent-purple-10:     rgba(253, 224, 71, 0.10);
-  --accent-purple-20:     rgba(253, 224, 71, 0.20);
-  --accent-purple-30:     rgba(253, 224, 71, 0.32);
-  --accent-burgundy:      #60a5fa;
-  --accent-burgundy-10:   rgba(96, 165, 250, 0.12);
+  /* Brand Accent — Warm Burnt Orange */
+  --accent:               #ea580c;
+  --accent-hover:         #c2410c;
+  --accent-fg:            #ffffff;
+  --accent-soft:          rgba(234, 88, 12, 0.10);
+  --accent-border:        rgba(234, 88, 12, 0.28);
+
+  /* Legacy alias tokens */
+  --accent-gold:          #ea580c;
+  --accent-cobalt:        #ea580c;
+  --accent-purple:        #ea580c;
+  --accent-purple-10:     rgba(234, 88, 12, 0.10);
+  --accent-purple-20:     rgba(234, 88, 12, 0.20);
+  --accent-purple-30:     rgba(234, 88, 12, 0.30);
+  --accent-burgundy:      #0f172a;
+  --accent-burgundy-10:   rgba(15, 23, 42, 0.06);
 
   /* Cards / surfaces */
-  --surface-card:         rgba(8, 16, 48, 0.24);
-  --surface-card-hover:   rgba(14, 28, 82, 0.36);
-  --surface-input:        rgba(255, 255, 255, 0.05);
-  --surface-input-border: rgba(255, 255, 255, 0.08);
+  --surface-card:         rgba(255, 255, 255, 0.64);
+  --surface-card-hover:   rgba(255, 255, 255, 0.84);
+  --surface-input:        rgba(15, 23, 42, 0.04);
+  --surface-input-border: rgba(15, 23, 42, 0.10);
+
+  /* Frosted Capsules & Search Box */
+  --capsule-bg:           linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 247, 237, 0.68) 100%);
+  --capsule-hover-bg:     linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 247, 237, 0.82) 100%);
+  --capsule-border:       rgba(15, 23, 42, 0.10);
+  --capsule-hover-border: rgba(234, 88, 12, 0.28);
+  --capsule-shadow:       0 16px 40px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --search-bg:            rgba(255, 255, 255, 0.84);
+  --search-hover-bg:      rgba(255, 255, 255, 0.95);
+  --search-border:        rgba(15, 23, 42, 0.12);
+  --search-shadow:        0 20px 50px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --sidebar-bg:           linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 247, 237, 0.60) 100%);
+  --modal-backdrop:       rgba(15, 23, 42, 0.40);
+  --modal-bg:             rgba(255, 255, 255, 0.96);
+  --modal-code-bg:        rgba(248, 250, 252, 0.95);
 
   /* Charts */
-  --chart-tooltip-bg:     #081238;
-  --chart-tooltip-border: rgba(255, 255, 255, 0.10);
-  --chart-tooltip-text:   #f8fafc;
+  --chart-tooltip-bg:     #ffffff;
+  --chart-tooltip-border: rgba(15, 23, 42, 0.12);
+  --chart-tooltip-text:   #0f172a;
   --chart-axis:           #64748b;
 
   /* Diagram */
-  --diagram-bg:           rgba(7, 14, 42, 0.68);
-  --diagram-border:       rgba(255, 255, 255, 0.08);
-  --diagram-node-text:    #f8fafc;
-  --diagram-control-bg:   #0c194a;
-  --diagram-control-border: rgba(255, 255, 255, 0.10);
-  --diagram-control-icon: #cbd5e1;
-  --diagram-legend-bg:    rgba(7, 14, 42, 0.90);
+  --diagram-bg:           rgba(255, 255, 255, 0.80);
+  --diagram-border:       rgba(15, 23, 42, 0.10);
+  --diagram-node-text:    #0f172a;
+  --diagram-control-bg:   #ffffff;
+  --diagram-control-border: rgba(15, 23, 42, 0.12);
+  --diagram-control-icon: #475569;
+  --diagram-legend-bg:    rgba(255, 255, 255, 0.94);
 
   /* Prose */
-  --prose-border:         rgba(255, 255, 255, 0.08);
-  --prose-code-bg:        rgba(255, 255, 255, 0.07);
-  --prose-pre-bg:         rgba(8, 16, 48, 0.45);
+  --prose-border:         rgba(15, 23, 42, 0.10);
+  --prose-code-bg:        rgba(15, 23, 42, 0.06);
+  --prose-pre-bg:         rgba(248, 250, 252, 0.90);
 
   /* Navbar */
-  --nav-bg:               rgba(6, 15, 48, 0.55);
-  --nav-border:           rgba(255, 255, 255, 0.06);
+  --nav-bg:               rgba(255, 255, 255, 0.72);
+  --nav-border:           rgba(15, 23, 42, 0.08);
 
   /* Scrollbar */
-  --scrollbar-thumb:      rgba(253, 224, 71, 0.22);
+  --scrollbar-thumb:      rgba(234, 88, 12, 0.28);
+  --scrollbar-track:      transparent;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-page:              #08080c;
+  --bg-surface:           rgba(14, 14, 20, 0.90);
+  --bg-surface-alt:       rgba(20, 20, 28, 0.94);
+  --bg-subtle:            rgba(255, 255, 255, 0.05);
+  --bg-overlay:           rgba(8, 8, 12, 0.82);
+
+  --text-primary:         #f8fafc;
+  --text-secondary:       #cbd5e1;
+  --text-tertiary:        #94a3b8;
+  --text-inverse:         #09090b;
+
+  --border-default:       rgba(255, 255, 255, 0.08);
+  --border-subtle:        rgba(255, 255, 255, 0.04);
+  --border-strong:        rgba(255, 255, 255, 0.15);
+
+  --accent:               #fb923c;
+  --accent-hover:         #fdba74;
+  --accent-fg:            #09090b;
+  --accent-soft:          rgba(251, 146, 60, 0.14);
+  --accent-border:        rgba(251, 146, 60, 0.30);
+
+  --accent-gold:          #fb923c;
+  --accent-cobalt:        #fb923c;
+  --accent-purple:        #fb923c;
+  --accent-purple-10:     rgba(251, 146, 60, 0.12);
+  --accent-purple-20:     rgba(251, 146, 60, 0.22);
+  --accent-purple-30:     rgba(251, 146, 60, 0.32);
+  --accent-burgundy:      #fb923c;
+  --accent-burgundy-10:   rgba(251, 146, 60, 0.12);
+
+  --surface-card:         rgba(14, 14, 22, 0.52);
+  --surface-card-hover:   rgba(20, 20, 30, 0.72);
+  --surface-input:        rgba(255, 255, 255, 0.05);
+  --surface-input-border: rgba(255, 255, 255, 0.10);
+
+  --capsule-bg:           linear-gradient(135deg, rgba(18, 18, 26, 0.70) 0%, rgba(10, 10, 16, 0.80) 100%);
+  --capsule-hover-bg:     linear-gradient(135deg, rgba(26, 26, 36, 0.80) 0%, rgba(16, 16, 24, 0.88) 100%);
+  --capsule-border:       rgba(255, 255, 255, 0.10);
+  --capsule-hover-border: rgba(251, 146, 60, 0.32);
+  --capsule-shadow:       0 20px 50px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --search-bg:            rgba(14, 14, 20, 0.80);
+  --search-hover-bg:      rgba(18, 18, 26, 0.90);
+  --search-border:        rgba(255, 255, 255, 0.16);
+  --search-shadow:        0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --sidebar-bg:           linear-gradient(180deg, rgba(18, 18, 26, 0.72) 0%, rgba(10, 10, 16, 0.56) 100%);
+  --modal-backdrop:       rgba(4, 4, 8, 0.76);
+  --modal-bg:             rgba(14, 14, 22, 0.95);
+  --modal-code-bg:        rgba(8, 8, 14, 0.72);
+
+  --chart-tooltip-bg:     #12121a;
+  --chart-tooltip-border: rgba(255, 255, 255, 0.10);
+  --chart-tooltip-text:   #f8fafc;
+  --chart-axis:           #94a3b8;
+
+  --diagram-bg:           rgba(10, 10, 16, 0.76);
+  --diagram-border:       rgba(255, 255, 255, 0.08);
+  --diagram-node-text:    #f8fafc;
+  --diagram-control-bg:   #14141e;
+  --diagram-control-border: rgba(255, 255, 255, 0.12);
+  --diagram-control-icon: #cbd5e1;
+  --diagram-legend-bg:    rgba(12, 12, 18, 0.92);
+
+  --prose-border:         rgba(255, 255, 255, 0.08);
+  --prose-code-bg:        rgba(255, 255, 255, 0.07);
+  --prose-pre-bg:         rgba(12, 12, 18, 0.65);
+
+  --nav-bg:               rgba(8, 8, 12, 0.72);
+  --nav-border:           rgba(255, 255, 255, 0.08);
+
+  --scrollbar-thumb:      rgba(251, 146, 60, 0.28);
   --scrollbar-track:      transparent;
 }
 
@@ -74,10 +175,6 @@
 *::before,
 *::after {
   box-sizing: border-box;
-}
-
-html {
-  color-scheme: dark;
 }
 
 body {
@@ -141,10 +238,10 @@ body {
 /* ── Editorial Glass Surface (Analysis & App Views) ─────────────────────────── */
 .liquid-glass {
   background: var(--surface-card);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(22px) saturate(155%);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-default);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.10);
   transition:
     background 0.28s ease,
     border-color 0.28s ease,
@@ -155,20 +252,17 @@ body {
 .liquid-glass:hover {
   transform: translateY(-2px);
   background: var(--surface-card-hover);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  border-color: var(--border-strong);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 /* ── Frosted Liquid Glass Capsules (Landing Page & Pills) ───────────────────── */
 .liquid-capsule {
-  background: linear-gradient(135deg, rgba(8, 16, 52, 0.54) 0%, rgba(5, 11, 36, 0.66) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(24px) saturate(110%);
-  -webkit-backdrop-filter: blur(24px) saturate(110%);
-  box-shadow:
-    0 20px 50px rgba(2, 6, 23, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  background: var(--capsule-bg);
+  border: 1px solid var(--capsule-border);
+  backdrop-filter: blur(24px) saturate(120%);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
+  box-shadow: var(--capsule-shadow);
   transition:
     background 0.28s ease,
     border-color 0.28s ease,
@@ -177,23 +271,19 @@ body {
 }
 
 .liquid-capsule:hover {
-  background: linear-gradient(135deg, rgba(10, 21, 66, 0.62) 0%, rgba(6, 13, 44, 0.72) 100%);
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 24px 60px rgba(2, 6, 23, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  background: var(--capsule-hover-bg);
+  border-color: var(--capsule-hover-border);
+  box-shadow: var(--capsule-shadow);
 }
 
 .liquid-capsule-light {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.24) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.42) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
   box-shadow:
-    0 20px 50px rgba(15, 23, 42, 0.12),
-    inset 0 1px 1px rgba(255, 255, 255, 0.78),
-    inset 0 -1px 1px rgba(15, 23, 42, 0.06);
+    0 20px 50px rgba(15, 23, 42, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
   transition:
     background 0.28s ease,
     border-color 0.28s ease,
@@ -202,34 +292,31 @@ body {
 }
 
 .liquid-capsule-light:hover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0.34) 100%);
-  border-color: rgba(255, 255, 255, 0.82);
-  box-shadow:
-    0 24px 60px rgba(15, 23, 42, 0.16),
-    inset 0 1px 1px rgba(255, 255, 255, 0.90);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.56) 100%);
+  border-color: rgba(234, 88, 12, 0.28);
 }
 
 /* ── Hero Search Box ────────────────────────────────────────────────────────── */
 .hero-search-box {
-  background: rgba(12, 12, 16, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--search-bg);
+  border: 1px solid var(--search-border);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: var(--search-shadow);
   transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .hero-search-box:hover,
 .hero-search-box:focus-within {
-  background: rgba(16, 16, 22, 0.88);
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: var(--search-hover-bg);
+  border-color: var(--accent-border);
+  box-shadow: var(--search-shadow), 0 0 0 2px var(--accent-soft);
 }
 
 /* ── Chat bubbles ───────────────────────────────────────────────────────────── */
 .chat-bubble-ai {
-  background: rgba(255, 255, 255, 0.05);
-  border-left: 2px solid rgba(255, 255, 255, 0.45);
+  background: var(--surface-card);
+  border-left: 2px solid var(--accent-border);
   backdrop-filter: blur(8px);
 }
 
@@ -266,13 +353,13 @@ input:-webkit-autofill:active {
 
 /* ── Text selection ─────────────────────────────────────────────────────────── */
 ::selection {
-  background: #fde047;
-  color: #091540;
+  background: var(--accent);
+  color: var(--accent-fg);
 }
 
 ::-moz-selection {
-  background: #fde047;
-  color: #091540;
+  background: var(--accent);
+  color: var(--accent-fg);
 }
 
 /* ── User-select rules ──────────────────────────────────────────────────────── */

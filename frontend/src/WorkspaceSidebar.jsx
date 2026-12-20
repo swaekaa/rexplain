@@ -1,7 +1,7 @@
 /**
  * WorkspaceSidebar.jsx
  * --------------------
- * Persistent workspace sidebar styled in Cobalt Bust frosted liquid glass.
+ * Persistent workspace sidebar in adaptive frosted liquid glass.
  * Uses a single persistent container + fixed-width inner crossfade layers
  * and CSS grid 0fr/1fr accordion so collapse/expand transitions are fluid.
  */
@@ -43,7 +43,7 @@ function RenameInput({ thread, onSave, onCancel }) {
           if (e.key === "Escape") onCancel();
         }}
         onBlur={handleSave}
-        className="w-full bg-white/[0.07] border border-[#fde047]/50 rounded-full px-3.5 py-1.5 text-white font-body text-[12px] font-medium focus:outline-none focus:border-[#fde047] shadow-inner"
+        className="w-full bg-[var(--bg-subtle)] border border-[var(--accent-border)] rounded-full px-3.5 py-1.5 text-primary font-body text-[12px] font-medium focus:outline-none focus:border-[var(--accent)] shadow-inner"
         aria-label="Rename thread"
       />
     </div>
@@ -77,12 +77,15 @@ export default function WorkspaceSidebar({
 
   return (
     <div
-      className="relative flex-shrink-0 mx-3.5 mb-4 mt-[4.5rem] bg-gradient-to-b from-white/[0.07] to-[#060f30]/30 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.14)] overflow-hidden z-20 border border-white/[0.08]"
+      className="relative flex-shrink-0 mx-3.5 mb-4 mt-[4.5rem] backdrop-blur-2xl overflow-hidden z-20 border"
       style={{
         width: collapsed ? 58 : 280,
         minWidth: collapsed ? 58 : 280,
         height: "calc(100% - 5.5rem)",
         borderRadius: collapsed ? 29 : 36,
+        background: "var(--sidebar-bg)",
+        borderColor: "var(--border-default)",
+        boxShadow: "var(--capsule-shadow)",
         transition: `width 380ms ${ease}, min-width 380ms ${ease}, border-radius 380ms ${ease}`,
         willChange: "width, border-radius",
       }}
@@ -104,14 +107,14 @@ export default function WorkspaceSidebar({
         <button
           onClick={onToggle}
           tabIndex={collapsed ? 0 : -1}
-          className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-[#fde047]/20 text-slate-200 hover:text-[#fde047] transition-all flex items-center justify-center active:scale-95 border border-white/[0.08] flex-shrink-0"
+          className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--accent-soft)] text-secondary hover:text-[var(--accent)] transition-all flex items-center justify-center active:scale-95 border border-[var(--border-default)] flex-shrink-0"
           title="Expand workspace"
           aria-label="Expand workspace"
         >
           <span className="material-symbols-outlined text-[18px]">chevron_right</span>
         </button>
 
-        <div className="w-5 h-[1px] bg-white/[0.08] flex-shrink-0" />
+        <div className="w-5 h-[1px] bg-[var(--border-default)] flex-shrink-0" />
 
         <div className="flex-1 w-full flex flex-col items-center gap-2 overflow-y-auto scroll-hide py-1">
           {repositories.map((repo) => {
@@ -127,8 +130,8 @@ export default function WorkspaceSidebar({
                 aria-label={name}
                 className={`w-9 h-9 rounded-full font-mono text-[10px] font-bold tracking-wider flex items-center justify-center transition-all flex-shrink-0 border ${
                   isCurrent
-                    ? "bg-[#fde047]/15 text-[#fde047] border-[#fde047]/40 shadow-[0_0_16px_rgba(253,224,71,0.20)]"
-                    : "bg-white/[0.04] text-slate-300/80 border-white/[0.06] hover:bg-white/[0.12] hover:text-white"
+                    ? "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)] shadow-sm"
+                    : "bg-[var(--bg-subtle)] text-secondary border-[var(--border-default)] hover:bg-[var(--bg-surface-alt)] hover:text-primary"
                 }`}
               >
                 {initials}
@@ -137,14 +140,14 @@ export default function WorkspaceSidebar({
           })}
         </div>
 
-        <div className="w-5 h-[1px] bg-white/[0.08] flex-shrink-0" />
+        <div className="w-5 h-[1px] bg-[var(--border-default)] flex-shrink-0" />
 
         <button
           onClick={onNewThread}
           tabIndex={collapsed ? 0 : -1}
           title="New Thread"
           aria-label="New Thread"
-          className="w-9 h-9 rounded-full bg-[#fde047]/12 hover:bg-[#fde047] text-[#fde047] hover:text-[#091540] border border-[#fde047]/25 transition-all flex items-center justify-center active:scale-95 flex-shrink-0"
+          className="w-9 h-9 rounded-full bg-[var(--accent-soft)] hover:bg-[var(--accent)] text-[var(--accent)] hover:text-[var(--accent-fg)] border border-[var(--accent-border)] transition-all flex items-center justify-center active:scale-95 flex-shrink-0"
         >
           <span className="material-symbols-outlined text-[17px]">add</span>
         </button>
@@ -167,19 +170,19 @@ export default function WorkspaceSidebar({
         {/* Thin repo-switching loading bar */}
         {isRepoSwitching && (
           <div className="w-full h-[2px] bg-transparent relative overflow-hidden flex-shrink-0">
-            <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[#fde047] animate-shimmer" />
+            <div className="absolute top-0 bottom-0 left-0 w-1/3 bg-[var(--accent)] animate-shimmer" />
           </div>
         )}
 
         {/* Clean Header */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-3.5 flex-shrink-0 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between px-5 pt-5 pb-3.5 flex-shrink-0 border-b border-[var(--border-default)]">
           <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#fde047]" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-300/80 font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-secondary font-semibold">
               Workspace
             </span>
             {repositories.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] text-[9px] font-mono text-slate-300/70">
+              <span className="px-1.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[9px] font-mono text-secondary">
                 {repositories.length}
               </span>
             )}
@@ -187,7 +190,7 @@ export default function WorkspaceSidebar({
           <button
             onClick={onToggle}
             tabIndex={collapsed ? -1 : 0}
-            className="w-7 h-7 rounded-full bg-white/[0.05] hover:bg-white/[0.12] text-slate-300/70 hover:text-white transition-all flex items-center justify-center active:scale-95 border border-white/[0.06]"
+            className="w-7 h-7 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-alt)] text-secondary hover:text-primary transition-all flex items-center justify-center active:scale-95 border border-[var(--border-default)]"
             title="Collapse sidebar"
             aria-label="Collapse sidebar"
           >
@@ -199,8 +202,8 @@ export default function WorkspaceSidebar({
         <div className="flex-1 overflow-y-auto scroll-hide px-3 py-3 space-y-1.5">
           {repositories.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center py-12 opacity-60">
-              <span className="material-symbols-outlined text-3xl mb-2 text-slate-400">grid_view</span>
-              <p className="font-body text-xs text-slate-200 font-medium">No repositories yet</p>
+              <span className="material-symbols-outlined text-3xl mb-2 text-tertiary">grid_view</span>
+              <p className="font-body text-xs text-secondary font-medium">No repositories yet</p>
             </div>
           ) : (
             repositories.map((repo) => {
@@ -215,8 +218,8 @@ export default function WorkspaceSidebar({
                   <div
                     className={`flex items-center justify-between w-full px-3.5 py-2.5 rounded-2xl transition-colors duration-200 border ${
                       isCurrent
-                        ? "bg-[#fde047]/10 border-[#fde047]/20 text-[#fde047]"
-                        : "border-transparent text-slate-200/85 hover:bg-white/[0.05] hover:text-white"
+                        ? "bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]"
+                        : "border-transparent text-secondary hover:bg-[var(--bg-subtle)] hover:text-primary"
                     }`}
                   >
                     <button
@@ -228,7 +231,7 @@ export default function WorkspaceSidebar({
                     >
                       <div
                         className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                          isCurrent ? "bg-[#fde047]/15 text-[#fde047]" : "bg-white/[0.05] text-slate-400"
+                          isCurrent ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--bg-subtle)] text-tertiary"
                         }`}
                       >
                         <span className="material-symbols-outlined text-[14px]">folder_code</span>
@@ -238,7 +241,7 @@ export default function WorkspaceSidebar({
                           {name}
                         </span>
                         {owner && (
-                          <span className="block font-mono text-[9px] text-slate-400/75 truncate">
+                          <span className="block font-mono text-[9px] text-tertiary truncate">
                             {owner}
                           </span>
                         )}
@@ -258,7 +261,7 @@ export default function WorkspaceSidebar({
                         tabIndex={collapsed ? -1 : 0}
                         title="Switch to this repository"
                         aria-label={`Switch to ${name}`}
-                        className="ml-1.5 w-6 h-6 rounded-full bg-white/[0.06] hover:bg-[#fde047] hover:text-[#091540] text-slate-300/70 flex items-center justify-center transition-all shrink-0"
+                        className="ml-1.5 w-6 h-6 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] text-secondary flex items-center justify-center transition-all shrink-0"
                       >
                         <span className="material-symbols-outlined text-[13px]">play_arrow</span>
                       </button>
@@ -274,15 +277,15 @@ export default function WorkspaceSidebar({
                     }}
                   >
                     <div className="overflow-hidden">
-                      <div className="relative ml-5 mt-1.5 pl-3.5 py-1 space-y-1 border-l border-white/[0.08]">
+                      <div className="relative ml-5 mt-1.5 pl-3.5 py-1 space-y-1 border-l border-[var(--border-default)]">
                         {loadingThreads ? (
                           <div className="flex flex-col gap-2 py-2">
                             {[1, 2].map(i => (
-                              <div key={i} className="h-6 w-28 rounded-full bg-white/[0.06] animate-pulse" />
+                              <div key={i} className="h-6 w-28 rounded-full bg-[var(--bg-subtle)] animate-pulse" />
                             ))}
                           </div>
                         ) : repoThreads.length === 0 ? (
-                          <p className="py-2 px-2 text-slate-400/60 font-body text-[11px] italic">
+                          <p className="py-2 px-2 text-tertiary font-body text-[11px] italic">
                             No threads yet
                           </p>
                         ) : (
@@ -304,15 +307,15 @@ export default function WorkspaceSidebar({
                                     aria-current={isActive ? "true" : undefined}
                                     className={`w-full text-left px-3 py-1.5 rounded-full transition-colors duration-200 relative flex items-center gap-2 ${
                                       isActive
-                                        ? "bg-[#fde047]/12 text-[#fde047] font-semibold border border-[#fde047]/20"
-                                        : "text-slate-300/75 hover:text-white hover:bg-white/[0.05] font-medium border border-transparent"
+                                        ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold border border-[var(--accent-border)]"
+                                        : "text-secondary hover:text-primary hover:bg-[var(--bg-subtle)] font-medium border border-transparent"
                                     }`}
                                   >
                                     <span
                                       className={`w-1.5 h-1.5 rounded-full flex-shrink-0 transition-all ${
                                         isActive
-                                          ? "bg-[#fde047] shadow-[0_0_8px_rgba(253,224,71,0.8)]"
-                                          : "bg-white/20 group-hover/thread:bg-white/50"
+                                          ? "bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
+                                          : "bg-[var(--border-strong)] group-hover/thread:bg-[var(--text-secondary)]"
                                       }`}
                                     />
                                     <span className="text-[12px] truncate pr-10 relative z-10">
@@ -320,7 +323,7 @@ export default function WorkspaceSidebar({
                                     </span>
 
                                     {/* Hover Actions */}
-                                    <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover/thread:opacity-100 transition-opacity bg-[#081238]/85 backdrop-blur-md rounded-full px-1 py-0.5 z-20 border border-white/[0.08]">
+                                    <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover/thread:opacity-100 transition-opacity bg-[var(--bg-surface)] backdrop-blur-md rounded-full px-1 py-0.5 z-20 border border-[var(--border-default)]">
                                       <span
                                         onClick={(e) => {
                                           e.stopPropagation();
@@ -330,7 +333,7 @@ export default function WorkspaceSidebar({
                                         tabIndex={0}
                                         aria-label="Rename thread"
                                         onKeyDown={e => { if (e.key === "Enter") { setRenamingId(thread.id); }}}
-                                        className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-white/10 hover:text-white text-slate-300/75 transition-colors cursor-pointer"
+                                        className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-[var(--bg-subtle)] hover:text-primary text-secondary transition-colors cursor-pointer"
                                       >edit</span>
                                       {confirmDelete === thread.id ? (
                                         <>
@@ -339,14 +342,14 @@ export default function WorkspaceSidebar({
                                             role="button"
                                             tabIndex={0}
                                             aria-label="Confirm delete"
-                                            className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-red-500/20 text-red-400 transition-colors cursor-pointer"
+                                            className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-red-500/20 text-red-500 transition-colors cursor-pointer"
                                           >check_circle</span>
                                           <span
                                             onClick={(e) => { e.stopPropagation(); setConfirmDelete(null); }}
                                             role="button"
                                             tabIndex={0}
                                             aria-label="Cancel delete"
-                                            className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-white/10 text-slate-300/75 transition-colors cursor-pointer"
+                                            className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-[var(--bg-subtle)] text-secondary transition-colors cursor-pointer"
                                           >close</span>
                                         </>
                                       ) : (
@@ -355,7 +358,7 @@ export default function WorkspaceSidebar({
                                           role="button"
                                           tabIndex={0}
                                           aria-label="Delete thread"
-                                          className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-red-500/15 hover:text-red-400 text-slate-300/75 transition-colors cursor-pointer"
+                                          className="material-symbols-outlined text-[13px] p-1 rounded-full hover:bg-red-500/15 hover:text-red-500 text-secondary transition-colors cursor-pointer"
                                         >delete</span>
                                       )}
                                     </div>
@@ -374,13 +377,13 @@ export default function WorkspaceSidebar({
           )}
         </div>
 
-        {/* New Thread — Cobalt Bust frosted capsule */}
-        <div className="p-3.5 flex-shrink-0 mt-auto border-t border-white/[0.06]">
+        {/* New Thread capsule */}
+        <div className="p-3.5 flex-shrink-0 mt-auto border-t border-[var(--border-default)]">
           <button
             onClick={onNewThread}
             tabIndex={collapsed ? -1 : 0}
             aria-label="New Thread"
-            className="w-full text-[#fde047] hover:text-[#091540] bg-[#fde047]/10 hover:bg-[#fde047] font-headline font-bold tracking-[0.12em] uppercase text-[10px] rounded-full py-2.5 flex items-center justify-center gap-1.5 transition-colors duration-200 active:scale-[0.98] border border-[#fde047]/25"
+            className="w-full text-[var(--accent)] hover:text-[var(--accent-fg)] bg-[var(--accent-soft)] hover:bg-[var(--accent)] font-headline font-bold tracking-[0.12em] uppercase text-[10px] rounded-full py-2.5 flex items-center justify-center gap-1.5 transition-colors duration-200 active:scale-[0.98] border border-[var(--accent-border)]"
           >
             <span className="material-symbols-outlined text-[15px]">add</span>
             New Thread

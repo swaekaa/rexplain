@@ -31,13 +31,13 @@ import "@xyflow/react/dist/style.css";
 // ── Layer colour palette ──────────────────────────────────────────────────────
 
 const LAYER_COLORS = {
-  frontend:  { border: "#fde047", bg: "rgba(253,224,71,0.08)", accent: "#fde047" },
+  frontend:  { border: "#ea580c", bg: "rgba(234,88,12,0.09)", accent: "#f97316" },
   route:     { border: "#3b82f6", bg: "rgba(59,130,246,0.08)", accent: "#3b82f6" },
   backend:   { border: "#3b82f6", bg: "rgba(59,130,246,0.08)", accent: "#3b82f6" },
   service:   { border: "#10b981", bg: "rgba(16,185,129,0.08)", accent: "#10b981" },
   model:     { border: "#f59e0b", bg: "rgba(245,158,11,0.08)", accent: "#f59e0b" },
   database:  { border: "#22c55e", bg: "rgba(34,197,94,0.08)", accent: "#22c55e" },
-  infra:     { border: "#f97316", bg: "rgba(249,115,22,0.08)", accent: "#f97316" },
+  infra:     { border: "#8b5cf6", bg: "rgba(139,92,246,0.08)", accent: "#8b5cf6" },
 };
 
 const LAYER_COLOR_DEFAULT = { border: "#6b7280", bg: "rgba(107,114,128,0.08)", accent: "#6b7280" };
@@ -46,28 +46,68 @@ function getLayer(layer) {
   return LAYER_COLORS[layer] || LAYER_COLOR_DEFAULT;
 }
 
-// ── Cobalt Bust surface palette ──────────────────────────────────────────────
-function getThemeColors() {
+// ── Adaptive Light / Dark surface palette ────────────────────────────────────
+function getThemeColors(theme) {
+  const isDark =
+    theme !== undefined
+      ? theme === "dark"
+      : typeof document !== "undefined" &&
+        document.documentElement.getAttribute("data-theme") === "dark";
+
+  if (isDark) {
+    return {
+      isDark: true,
+      nodeBg: "rgba(14, 14, 22, 0.84)",
+      nodeText: "#f8fafc",
+      nodeTextSub: "#cbd5e1",
+      surfaceBg: "rgba(10, 10, 16, 0.72)",
+      surfaceBorder: "rgba(255, 255, 255, 0.08)",
+      inspectorBg: "rgba(14, 14, 22, 0.96)",
+      inspectorBorder: "rgba(255, 255, 255, 0.08)",
+      legendBg: "rgba(14, 14, 22, 0.92)",
+      legendBorder: "rgba(255, 255, 255, 0.08)",
+      legendText: "#cbd5e1",
+      controlBg: "#12121c",
+      controlBorder: "rgba(255, 255, 255, 0.10)",
+      controlIcon: "#cbd5e1",
+      controlIconHover: "#fb923c",
+      controlHoverBg: "rgba(251, 146, 60, 0.10)",
+      hintText: "#94a3b8",
+      dotColor: "rgba(255, 255, 255, 0.07)",
+      maskColor: "rgba(8, 8, 12, 0.75)",
+      edgeAccent: "#fb923c",
+      edgeMinor: "rgba(148, 163, 184, 0.35)",
+      edgeNormal: "rgba(148, 163, 184, 0.55)",
+      edgeLabelFill: "#cbd5e1",
+      edgeLabelBg: "#12121c",
+    };
+  }
+
   return {
-    isDark: true,
-    nodeBg: 'rgba(8,16,48,0.45)',
-    nodeText: '#f8fafc',
-    nodeTextSub: '#cbd5e1',
-    surfaceBg: 'rgba(7,14,42,0.72)',
-    surfaceBorder: 'rgba(255,255,255,0.08)',
-    inspectorBg: '#09143c',
-    inspectorBorder: 'rgba(255,255,255,0.08)',
-    legendBg: 'rgba(7,14,42,0.92)',
-    legendBorder: 'rgba(255,255,255,0.08)',
-    legendText: '#cbd5e1',
-    controlBg: '#0c194a',
-    controlBorder: 'rgba(255,255,255,0.10)',
-    controlIcon: '#cbd5e1',
-    controlIconHover: '#fde047',
-    controlHoverBg: 'rgba(253,224,71,0.08)',
-    hintText: '#94a3b8',
-    dotColor: 'rgba(255,255,255,0.06)',
-    maskColor: 'rgba(5,10,32,0.72)',
+    isDark: false,
+    nodeBg: "rgba(255, 255, 255, 0.88)",
+    nodeText: "#0f172a",
+    nodeTextSub: "#475569",
+    surfaceBg: "rgba(255, 255, 255, 0.72)",
+    surfaceBorder: "rgba(15, 23, 42, 0.08)",
+    inspectorBg: "rgba(255, 255, 255, 0.96)",
+    inspectorBorder: "rgba(15, 23, 42, 0.09)",
+    legendBg: "rgba(255, 255, 255, 0.92)",
+    legendBorder: "rgba(15, 23, 42, 0.08)",
+    legendText: "#334155",
+    controlBg: "#ffffff",
+    controlBorder: "rgba(15, 23, 42, 0.10)",
+    controlIcon: "#475569",
+    controlIconHover: "#ea580c",
+    controlHoverBg: "rgba(234, 88, 12, 0.08)",
+    hintText: "#64748b",
+    dotColor: "rgba(15, 23, 42, 0.09)",
+    maskColor: "rgba(241, 245, 249, 0.78)",
+    edgeAccent: "#ea580c",
+    edgeMinor: "rgba(100, 116, 139, 0.32)",
+    edgeNormal: "rgba(100, 116, 139, 0.50)",
+    edgeLabelFill: "#475569",
+    edgeLabelBg: "#ffffff",
   };
 }
 
@@ -88,7 +128,7 @@ function methodStyle(method) {
 
 function NodeShell({ layer, children, selected, compact = false, style = {} }) {
   const { border } = getLayer(layer);
-  const { nodeBg } = getThemeColors();
+  const { nodeBg, isDark } = getThemeColors();
   return (
     <div
       style={{
@@ -99,8 +139,8 @@ function NodeShell({ layer, children, selected, compact = false, style = {} }) {
         minWidth: compact ? 140 : 180,
         maxWidth: 260,
         boxShadow: selected
-          ? `0 0 0 2px ${border}66, 0 4px 24px rgba(0,0,0,0.5)`
-          : "0 2px 12px rgba(0,0,0,0.4)",
+          ? `0 0 0 2px ${border}66, 0 4px 24px ${isDark ? "rgba(0,0,0,0.5)" : "rgba(15,23,42,0.12)"}`
+          : isDark ? "0 2px 12px rgba(0,0,0,0.4)" : "0 2px 10px rgba(15,23,42,0.06)",
         transition: "box-shadow 0.15s, border-color 0.15s",
         fontFamily: "Manrope, Inter, sans-serif",
         cursor: "pointer",
@@ -263,18 +303,19 @@ const NODE_TYPES = {
 
 // ── Edge style factory ────────────────────────────────────────────────────────
 
-function styledEdges(rawEdges) {
+function styledEdges(rawEdges, theme) {
+  const tc = getThemeColors(theme);
   return rawEdges.map((e) => {
     const isTier     = e.data?.edgeType === "tier-flow";
     const isContains = e.data?.edgeType === "contains";
     return {
       ...e,
       style: {
-        stroke: isTier ? "#fde047" : isContains ? "#60a5fa33" : "#60a5fa55",
+        stroke: isTier ? tc.edgeAccent : isContains ? tc.edgeMinor : tc.edgeNormal,
         strokeWidth: isTier ? 2 : 1,
       },
       labelStyle: {
-        fill: "#a3a3a3",
+        fill: tc.edgeLabelFill,
         fontSize: 9,
         fontFamily: "Manrope, Inter, sans-serif",
         fontWeight: 700,
@@ -282,12 +323,12 @@ function styledEdges(rawEdges) {
         textTransform: "uppercase",
       },
       labelBgStyle: {
-        fill: "#09153f",
+        fill: tc.edgeLabelBg,
         fillOpacity: 0.92,
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: isTier ? "#fde047" : "#94a3b8",
+        color: isTier ? tc.edgeAccent : tc.edgeLabelFill,
         width: isTier ? 16 : 10,
         height: isTier ? 16 : 10,
       },
@@ -549,7 +590,7 @@ function buildFallbackGraph(result) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function InteractiveDiagram({ graphData, fallbackData, onFileClick }) {
+export default function InteractiveDiagram({ graphData, fallbackData, onFileClick, theme = "light" }) {
   // Use backend graph if it has nodes; otherwise build a fallback from raw result fields
   const resolvedGraph = useMemo(() => {
     if (graphData?.nodes?.length) return graphData;
@@ -558,14 +599,18 @@ export default function InteractiveDiagram({ graphData, fallbackData, onFileClic
   }, [graphData, fallbackData]);
 
   const rawNodes = useMemo(() => resolvedGraph.nodes, [resolvedGraph]);
-  const rawEdges = useMemo(() => styledEdges(resolvedGraph.edges), [resolvedGraph]);
+  const rawEdges = useMemo(() => styledEdges(resolvedGraph.edges, theme), [resolvedGraph, theme]);
 
   // Stable key: forces ReactFlow to fully remount when graph data changes
   const graphKey = useMemo(() => rawNodes.map(n => n.id).join(","), [rawNodes]);
 
   const [nodes, , onNodesChange] = useNodesState(rawNodes);
-  const [edges, , onEdgesChange] = useEdgesState(rawEdges);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(rawEdges);
   const [selectedNode, setSelectedNode] = useState(null);
+
+  useEffect(() => {
+    setEdges(rawEdges);
+  }, [rawEdges, setEdges]);
 
   // ── Prevent parent scroll pane from stealing wheel events ────────────────────
   // Must use a non-passive listener so we can call stopPropagation().

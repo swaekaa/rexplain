@@ -2,10 +2,19 @@
 <html lang="en">
 
 <head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("rexplain-theme");
+        if (t !== "dark" && t !== "light") t = "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="utf-8" />
   <link rel="icon" href="%PUBLIC_URL%/logo.png" type="image/png" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#060f30" />
+  <meta name="theme-color" content="#ea580c" />
   <meta name="description"
     content="RExplain — Instantly understand any GitHub repository. Architecture, stack, and structure at a glance." />
   <title>RExplain</title>
@@ -30,11 +39,15 @@
             "primary": "var(--text-primary)",
             "surface": "var(--bg-surface)",
             "surface-container-lowest": "var(--bg-surface)",
-            "tertiary": "#e4e4e7",
-            "accent-gold": "#fde047",
-            "accent-cobalt": "#60a5fa",
-            "accent-purple": "#fde047",
-            "accent-burgundy": "#60a5fa",
+            "tertiary": "var(--text-tertiary)",
+            "accent": "var(--accent)",
+            "accent-fg": "var(--accent-fg)",
+            "accent-soft": "var(--accent-soft)",
+            "accent-border": "var(--accent-border)",
+            "accent-gold": "var(--accent)",
+            "accent-cobalt": "var(--accent)",
+            "accent-purple": "var(--accent)",
+            "accent-burgundy": "var(--accent)",
             "background": "var(--bg-page)",
             "on-background": "var(--text-primary)",
             "secondary": "var(--text-secondary)",
@@ -85,7 +98,7 @@
 
 </head>
 
-<body class="bg-page text-on-background antialiased selection:bg-[#fde047] selection:text-[#091540]">
+<body class="bg-page text-on-background antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-fg)]">
   <noscript>You need to enable JavaScript to run this app.</noscript>
   <div id="root"></div>
 </body>
